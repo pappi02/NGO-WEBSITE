@@ -1,0 +1,35 @@
+[
+  {
+    "id": 1,
+    "title": "Girls Education Summit",
+    "date": "2024-02-15",
+    "time": "09:00 AM",
+    "location": "Nairobi Conference Center",
+    "description": "Annual summit bringing together educators, policymakers, and community leaders to discuss strategies for improving girls' education in Kenya.",
+    "image": "/images/event-1.jpg",
+    "category": "Education",
+    "registrationLink": "/get-involved"
+  },
+  {
+    "id": 2,
+    "title": "Women Empowerment Workshop",
+    "date": "2024-03-20",
+    "time": "10:00 AM",
+    "location": "Kisumu Community Center",
+    "description": "Interactive workshop focusing on entrepreneurship skills, financial literacy, and leadership development for women in rural communities.",
+    "image": "/images/event-2.jpg",
+    "category": "Women Empowerment",
+    "registrationLink": "/get-involved"
+  },
+  {
+    "id": 3,
+    "title": "Child Health Awareness Campaign",
+    "date": "2024-02-28",
+    "time": "08:00 AM",
+    "location": "Mobile Health Clinics",
+    "description": "Community health campaign providing free medical check-ups, vaccinations, and health education for children in underserved areas.",
+    "image": "/images/event-3.jpg",
+    "category": "Healthcare",
+    "registrationLink": "/get-involved"
+  }
+]
