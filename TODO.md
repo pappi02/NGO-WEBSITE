@@ -1,0 +1,7 @@
+- [x] Update grid layout to 2 columns on small screens (sm:grid-cols-2)
+- [x] Reduce image heights: h-32 sm:h-40 md:h-48
+- [x] Reduce card padding: p-3 sm:p-4
+- [x] Reduce internal content padding: p-4
+- [x] Make text sizes smaller for names and positions
+- [x] Reduce grid gaps: gap-3 sm:gap-4 lg:gap-6
+- [x] Adjust bio preview to be shorter or smaller
