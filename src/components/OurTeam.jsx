@@ -77,24 +77,24 @@ const OurTeam = () => {
   ];
 
   return (
-    <div className="py-20 bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="py-5 bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800">
+      <div className="max-w-7xl mx-auto px-2 sm:px-2 lg:px-2">
         {/* Header Section */}
-        <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-6">
+        <div className="text-center mb-4">
+          <h2 className="text-xl md:text-xl font-bold text-gray-900 dark:text-white mb-2">
             Meet Our Leadership Team
           </h2>
-          <p className="text-xl text-gray-600 dark:text-gray-300 max-w-3xl mx-auto leading-relaxed">
+          <p className="text-l text-gray-600 dark:text-gray-300 max-w-l mx-auto leading-relaxed">
             Our dedicated board members bring diverse expertise and unwavering commitment to 
             empowering vulnerable children and women across Kenya.
           </p>
-          <div className="mt-8 w-24 h-1 bg-gradient-to-r from-primary to-secondary mx-auto rounded-full"></div>
+          <div className="mt-1 w-24 h-1 bg-gradient-to-r from-primary to-secondary mx-auto rounded-full"></div>
         </div>
 
         {/* Leadership Overview */}
-        <div className="mb-16 bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-8 border border-gray-200 dark:border-gray-700">
-          <div className="text-center mb-8">
-            <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Board of Directors</h3>
+        <div className="mb-2 bg-white dark:bg-gray-900 rounded-2xl shadow-xl p-2 border border-gray-200 dark:border-gray-700">
+          <div className="text-center mb-2">
+            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Board of Directors</h3>
             <p className="text-gray-600 dark:text-gray-300">
               Our board consists of experienced professionals from various fields, united by a common vision 
               of creating positive change in Kenyan communities.
@@ -102,9 +102,9 @@ const OurTeam = () => {
           </div>
           
           <div className="grid md:grid-cols-3 gap-8">
-            <div className="text-center p-6 bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl">
-              <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-4">
-                <i className="i-fa6-solid-crown text-white text-2xl"></i>
+            <div className="text-center p-2 bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl">
+              <div className="w-16 h-1 bg-primary rounded-full flex items-center justify-center mx-auto mb-4">
+                <i className="i-fa6-solid-crown text-white text-xl"></i>
               </div>
               <h4 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Strategic Leadership</h4>
               <p className="text-gray-600 dark:text-gray-300 text-sm">
@@ -112,9 +112,9 @@ const OurTeam = () => {
               </p>
             </div>
 
-            <div className="text-center p-6 bg-gradient-to-br from-secondary/5 to-secondary/10 rounded-xl">
-              <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
-                <i className="i-fa6-solid-users text-white text-2xl"></i>
+            <div className="text-center p-2 bg-gradient-to-br from-secondary/5 to-secondary/10 rounded-xl">
+              <div className="w-16 h-1 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
+                <i className="i-fa6-solid-users text-white text-xl"></i>
               </div>
               <h4 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Diverse Expertise</h4>
               <p className="text-gray-600 dark:text-gray-300 text-sm">
@@ -122,9 +122,9 @@ const OurTeam = () => {
               </p>
             </div>
 
-            <div className="text-center p-6 bg-gradient-to-br from-green-500/5 to-green-500/10 rounded-xl">
-              <div className="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                <i className="i-fa6-solid-heart text-white text-2xl"></i>
+            <div className="text-center p-2 bg-gradient-to-br from-green-500/5 to-green-500/10 rounded-xl">
+              <div className="w-16 h-1 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-2">
+                <i className="i-fa6-solid-heart text-white text-xl"></i>
               </div>
               <h4 className="text-lg font-bold text-gray-900 dark:text-white mb-2">Community Focus</h4>
               <p className="text-gray-600 dark:text-gray-300 text-sm">
@@ -135,16 +135,16 @@ const OurTeam = () => {
         </div>
 
         {/* Team Members Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-1 sm:gap-2 lg:gap-2">
           {teamMembers.map((member) => (
             <div
               key={member.id}
-              className="group bg-white dark:bg-gray-900 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden border border-gray-200 dark:border-gray-700 hover:border-primary/50"
+              className="group bg-white dark:bg-gray-900 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden border border-gray-200 dark:border-gray-700 hover:border-primary/50 p-3 sm:p-4"
             >
               {/* Profile Image */}
               <div className="relative overflow-hidden">
                 <img
-                  className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
+                  className="w-full h-32 sm:h-40 md:h-48 object-cover group-hover:scale-105 transition-transform duration-300"
                   src={member.image}
                   alt={member.name}
                 />
@@ -158,37 +158,37 @@ const OurTeam = () => {
               </div>
 
               {/* Content */}
-              <div className="p-6">
+              <div className="p-4">
                 <div className="mb-4">
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2 group-hover:text-primary transition-colors duration-300">
+                  <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 group-hover:text-primary transition-colors duration-300">
                     {member.name}
                   </h3>
                   <div className="flex items-center space-x-2 mb-3">
                     <div className="w-2 h-2 bg-primary rounded-full"></div>
-                    <p className="text-primary font-semibold">{member.position}</p>
+                    <p className="text-primary font-semibold text-sm">{member.position}</p>
                   </div>
                 </div>
 
                 {/* Key Information */}
-                <div className="space-y-3 mb-6">
+                <div className="space-y-2 mb-4">
                   <div className="flex items-start space-x-3">
                     <i className="i-fa6-solid-map-marker-alt text-gray-400 mt-1"></i>
-                    <span className="text-gray-600 dark:text-gray-300 text-sm">{member.location}</span>
+                    <span className="text-gray-600 dark:text-gray-300 text-xs">{member.location}</span>
                   </div>
-                  
+
                   <div className="flex items-start space-x-3">
                     <i className="i-fa6-solid-graduation-cap text-gray-400 mt-1"></i>
-                    <span className="text-gray-600 dark:text-gray-300 text-sm">{member.profession}</span>
+                    <span className="text-gray-600 dark:text-gray-300 text-xs">{member.profession}</span>
                   </div>
 
                   <div className="flex items-start space-x-3">
                     <i className="i-fa6-solid-briefcase text-gray-400 mt-1"></i>
-                    <span className="text-gray-600 dark:text-gray-300 text-sm">{member.currentEmployment}</span>
+                    <span className="text-gray-600 dark:text-gray-300 text-xs">{member.currentEmployment}</span>
                   </div>
                 </div>
 
                 {/* Bio Preview */}
-                <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed mb-4 line-clamp-3">
+                <p className="text-gray-600 dark:text-gray-300 text-xs leading-relaxed mb-4 line-clamp-3">
                   {member.bio}
                 </p>
 
