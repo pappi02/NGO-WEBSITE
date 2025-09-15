@@ -1,2 +1,0 @@
-- [x] Import orphan support program image in FeaturedPrograms.jsx
-- [x] Replace Safe Housing Program with Orphan Support Program in the programs array
