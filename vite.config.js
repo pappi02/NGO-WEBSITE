@@ -11,5 +11,18 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     open: true
+  },
+  build: {
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules")) {
+            if (id.includes("react")) return "vendor_react";
+            return "vendor";
+          }
+        },
+      },
+    },
   }
 })
