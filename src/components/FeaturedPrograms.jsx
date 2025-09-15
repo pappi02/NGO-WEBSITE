@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import classroomChildren from '../assets/images/classroom children.webp';
 import womenEmpowerment from '../assets/images/women empowerment.jpeg';
 import healthcare1 from '../assets/images/helthcare1.jpg';
-import uniformChildren from '../assets/images/uniform children.jpg';
+import orphanSupport from '../assets/images/orphan support program.jpg';
 
 const FeaturedPrograms = () => {
 
@@ -48,14 +48,14 @@ const FeaturedPrograms = () => {
     },
     {
       id: 4,
-      title: "Safe Housing Program",
-      description: "Building temporary homes and providing shelter for victims of gender-based violence, offering safe spaces for healing and recovery.",
-      image: uniformChildren,
-      icon: "i-fa6-solid-home",
-      color: "from-purple-500 to-purple-600",
-      bgColor: "from-purple-50 to-purple-100",
-      darkBgColor: "from-purple-900/20 to-purple-800/20",
-      stats: "300+ Families",
+      title: "Orphan Support Program",
+      description: "Comprehensive support program providing food, shelter, education, and emotional support for orphaned and vulnerable children.",
+      image: orphanSupport,
+      icon: "i-fa6-solid-child",
+      color: "from-yellow-500 to-yellow-600",
+      bgColor: "from-yellow-50 to-yellow-100",
+      darkBgColor: "from-yellow-900/20 to-yellow-800/20",
+      stats: "500+ Children",
       link: "/projects"
     }
   ];
