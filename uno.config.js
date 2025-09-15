@@ -24,15 +24,15 @@ export default defineConfig({
       // Fallback to system fonts if web fonts fail
       customFetch: async (url) => {
         try {
-          const response = await fetch(url, { 
-            signal: AbortSignal.timeout(10000) 
+          const response = await fetch(url, {
+            signal: AbortSignal.timeout(10000)
           });
           if (!response.ok) throw new Error('Failed to fetch fonts');
-          return response;
+          return response.text();
         } catch (error) {
           console.warn('Web fonts fetch failed, using system fonts:', error);
           // Return empty CSS to prevent errors
-          return new Response('', { status: 200 });
+          return '';
         }
       }
     })

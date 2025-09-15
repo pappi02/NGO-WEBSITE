@@ -217,6 +217,7 @@ const ImpactGallery = () => {
                     src={photo.src}
                     alt={photo.alt}
                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                    loading="lazy"
                   />
                   
                   {/* Overlay */}
@@ -311,6 +312,7 @@ const ImpactGallery = () => {
                   src={selectedPhoto.src}
                   alt={selectedPhoto.alt}
                   className="w-full h-64 md:h-full object-cover"
+                  loading="lazy"
                 />
               </div>
 

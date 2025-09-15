@@ -203,6 +203,7 @@ const PhotoGallery = () => {
                     loadedImages.has(photo.id) ? 'opacity-100' : 'opacity-0'
                   }`}
                   onLoad={() => handleImageLoad(photo.id)}
+                  loading="lazy"
                 />
 
                 {/* Overlay */}
@@ -293,6 +294,7 @@ const PhotoGallery = () => {
                 src={selectedImage.src}
                 alt={selectedImage.alt}
                 className="w-full h-auto max-h-[70vh] object-contain"
+                loading="lazy"
               />
 
               {/* Image Info */}
