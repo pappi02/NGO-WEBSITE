@@ -1,0 +1,479 @@
+import React, { useState, useEffect } from 'react';
+import useAdminData from '../hooks/useAdminData';
+import { useAuth } from '../hooks/useAuth';
+import SearchFilter from './SearchFilter';
+import BulkActions from './BulkActions';
+import ImageUpload  from './ImageUpload';
+import StatsCard from './StatsCard';
+import { BarChartComponent, PieChartComponent } from './ChartComponent';
+import { exportToCSV, exportToJSON } from '../utils/exportUtils';
+import LoadingSpinner from './LoadingSpinner';
+import DataService from '../services/DataService';
+
+export const AdminDashboard = ({ dataType, title, columns }) => {
+  const auth = useAuth();
+
+  const adminDataHook = useAdminData(dataType);
+
+  const isAdmins = dataType === 'admins';
+
+  const {
+    data: regularData,
+    loading,
+    error,
+    searchTerm,
+    setSearchTerm,
+    filterCategory,
+    setFilterCategory,
+    sortBy,
+    setSortBy,
+    sortOrder,
+    setSortOrder,
+    selectedItems,
+    handleSelectItem,
+    handleSelectAll,
+    handleBulkDelete,
+    handleBulkUpdate,
+    handleAddItem: regularHandleAddItem,
+    handleUpdateItem: regularHandleUpdateItem,
+    handleDeleteItem: regularHandleDeleteItem,
+    refreshData
+  } = adminDataHook;
+
+  const data = isAdmins ? auth.admins : regularData;
+
+  const handleAddItem = isAdmins ? auth.addAdmin : regularHandleAddItem;
+  const handleUpdateItem = isAdmins ? (username, data) => auth.updateAdmin(username, data) : regularHandleUpdateItem;
+  const handleDeleteItem = isAdmins ? (username) => auth.removeAdmin(username) : regularHandleDeleteItem;
+
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [editingItem, setEditingItem] = useState(null);
+  const [showImageUpload, setShowImageUpload] = useState(false);
+  const [formData, setFormData] = useState({});
+  const [allData, setAllData] = useState({ blogs: [], projects: [], events: [] });
+  const [showPasswordResetModal, setShowPasswordResetModal] = useState(false);
+  const [passwordResetForm, setPasswordResetForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
+  const [passwordResetError, setPasswordResetError] = useState('');
+
+  useEffect(() => {
+    const loadAllData = async () => {
+      const dataService = new DataService();
+      const blogs = await dataService.getBlogs();
+      const projects = await dataService.getProjects();
+      const events = await dataService.getEvents();
+      setAllData({ blogs, projects, events });
+    };
+    loadAllData();
+  }, []);
+
+  const stats = [
+    {
+      title: 'Total Blogs',
+      value: allData.blogs.length,
+      icon: '📝',
+      color: 'blue',
+      trend: { type: 'up', value: 12 },
+      description: 'Published articles'
+    },
+    {
+      title: 'Total Projects',
+      value: allData.projects.length,
+      icon: '🎯',
+      color: 'green',
+      trend: { type: 'up', value: 8 },
+      description: 'Active initiatives'
+    },
+    {
+      title: 'Total Events',
+      value: allData.events.length,
+      icon: '📅',
+      color: 'purple',
+      trend: { type: 'up', value: 15 },
+      description: 'Upcoming & past'
+    },
+    {
+      title: 'Active Items',
+      value: data.filter(item => item.status === 'active' || item.status === 'published').length,
+      icon: '✅',
+      color: 'orange',
+      description: 'Live content'
+    },
+    {
+      title: 'User Engagement',
+      value: '87%',
+      icon: '👥',
+      color: 'teal',
+      trend: { type: 'up', value: 5 },
+      description: 'Monthly average'
+    },
+    {
+      title: 'Recent Activity',
+      value: '24',
+      icon: '⚡',
+      color: 'indigo',
+      description: 'Updates today'
+    }
+  ];
+
+  const chartData = data.slice(0, 5).map(item => ({
+    name: item.title || item.name || 'Item',
+    value: Math.floor(Math.random() * 100) + 1 // Placeholder for demo
+  }));
+
+  const handleFormSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      if (editingItem) {
+        const key = isAdmins ? editingItem.username : editingItem.id;
+        await handleUpdateItem(key, formData);
+        setEditingItem(null);
+      } else {
+        await handleAddItem(formData);
+        setShowAddModal(false);
+      }
+      setFormData({});
+    } catch (error) {
+      console.error('Error submitting form:', error);
+      // Handle error, maybe show message
+    }
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const renderForm = (item = {}) => (
+    <form onSubmit={handleFormSubmit} className="flex flex-col gap-4">
+      {columns.map(col => (
+        <div key={col.key}>
+          <label className="text-sm font-semibold text-gray-700 mb-1 block">{col.label}:</label>
+          <input
+            type={col.key === 'password' ? 'password' : (col.type || 'text')}
+            name={col.key}
+            value={formData[col.key] || item[col.key] || ''}
+            onChange={handleInputChange}
+            required={col.key !== 'password' || !editingItem} // Password required only for new admins
+            className="p-2 text-base border border-gray-300 rounded-lg transition-colors duration-300 focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30 w-full"
+          />
+        </div>
+      ))}
+      {dataType === 'admins' && !editingItem && (
+        <div>
+          <label className="text-sm font-semibold text-gray-700 mb-1 block">Password:</label>
+          <input
+            type="password"
+            name="password"
+            value={formData.password || ''}
+            onChange={handleInputChange}
+            required
+            className="p-2 text-base border border-gray-300 rounded-lg transition-colors duration-300 focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30 w-full"
+          />
+        </div>
+      )}
+      <div className="flex gap-4 mt-2">
+        <button type="submit" className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600">
+          {editingItem ? 'Update' : 'Add'}
+        </button>
+        <button type="button" onClick={() => { setShowAddModal(false); setEditingItem(null); setFormData({}); }} className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300">
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+
+  const handleExport = (format) => {
+    const filteredData = data;
+    if (format === 'csv') {
+      exportToCSV(filteredData, `${dataType}_${new Date().toISOString()}.csv`);
+    } else if (format === 'json') {
+      exportToJSON(filteredData, `${dataType}_${new Date().toISOString()}.json`);
+    }
+  };
+
+  const renderTable = () => (
+    <div className="max-h-[350px] overflow-y-auto rounded-lg border border-gray-200 shadow-sm">
+      <table className="w-full border-collapse">
+        <thead>
+          <tr>
+            <th className="p-2 px-3 text-sm border-b border-gray-200 text-left bg-gray-100 font-semibold cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={selectedItems.length === data.length && data.length > 0}
+                onChange={handleSelectAll}
+                className="cursor-pointer"
+              />
+            </th>
+            {columns.map(col => (
+              <th key={col.key} onClick={() => setSortBy(col.key)} className="p-2 px-3 text-sm border-b border-gray-200 text-left bg-gray-100 font-semibold cursor-pointer select-none">
+                {col.label}
+                {sortBy === col.key && (
+                  <span>
+                    {sortOrder === 'asc' ? ' ↑' : ' ↓'}
+                  </span>
+                )}
+              </th>
+            ))}
+            <th className="p-2 px-3 text-sm border-b border-gray-200 text-left bg-gray-100 font-semibold cursor-pointer select-none">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map(item => (
+            <tr key={item.id} className="hover:bg-blue-50">
+              <td className="p-2 px-3 text-sm border-b border-gray-200 text-left">
+                <input
+                  type="checkbox"
+                  checked={selectedItems.includes(item.id)}
+                  onChange={() => handleSelectItem(item.id)}
+                  className="cursor-pointer"
+                />
+              </td>
+              {columns.map(col => (
+                <td key={col.key} className="p-2 px-3 text-sm border-b border-gray-200 text-left">
+                  {col.render ? col.render(item[col.key], item) : item[col.key]}
+                </td>
+              ))}
+              <td className="p-2 px-3 text-sm border-b border-gray-200 text-left">
+                <button
+                  className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600 mr-2"
+                  onClick={() => setEditingItem(item)}
+                >
+                  Edit
+                </button>
+                <button
+                  className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300"
+                  onClick={() => handleDeleteItem(item.id)}
+                >
+                  Delete
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  if (loading) return <LoadingSpinner />;
+  if (error) return <div className="error-message">{error}</div>;
+
+  // Show overview section only for overview tab
+  if (dataType === 'overview') {
+    return (
+      <div>
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="text-2xl font-bold">Dashboard Overview</h2>
+          <div className="flex gap-2">
+            <button className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2" onClick={refreshData}>
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        {/* Stats Grid - 3 Column Layout */}
+        <div>
+          <div className="grid grid-cols-3 gap-4 mb-6">
+            {stats.map((stat, index) => (
+              <StatsCard key={index} {...stat} />
+            ))}
+          </div>
+        </div>
+
+        {/* Charts Section */}
+        <div className="mb-6">
+          <div className="grid grid-cols-2 gap-4">
+            <BarChartComponent
+              data={chartData}
+              dataKey="value"
+              xAxisKey="name"
+              title="Performance Metrics"
+            />
+            <PieChartComponent
+              data={chartData}
+              dataKey="value"
+              nameKey="name"
+              title="Category Distribution"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      {showAddModal && (
+        <div className="fixed inset-0 w-screen h-screen bg-gray-800/75 flex justify-center items-center z-50 backdrop-blur-sm">
+          <div className="max-w-[600px] max-h-[80vh] w-[90%] bg-white rounded-xl p-6 overflow-y-auto shadow-2xl scale-95 transition-transform duration-200 z-50">
+            <div className="flex justify-between items-center mb-4 pb-2 border-b border-gray-200">
+              <h3 className="m-0 text-xl font-bold text-blue-800">Add New {title}</h3>
+              <button
+                className="bg-none border-none text-2xl cursor-pointer text-gray-500 p-1 rounded hover:bg-gray-100 transition-colors duration-300"
+                onClick={() => { setShowAddModal(false); setFormData({}); }}
+              >
+                ✕
+              </button>
+            </div>
+            {renderForm()}
+          </div>
+        </div>
+      )}
+
+      {/* Password Reset Modal */}
+      {showPasswordResetModal && (
+        <div className="fixed inset-0 w-screen h-screen bg-gray-800/75 flex justify-center items-center z-50 backdrop-blur-sm">
+          <div className="max-w-[400px] w-[90%] bg-white rounded-xl p-6 shadow-2xl scale-95 transition-transform duration-200 z-50">
+            <div className="flex justify-between items-center mb-4 pb-2 border-b border-gray-200">
+              <h3 className="m-0 text-xl font-bold text-blue-800">Reset Password</h3>
+              <button
+                className="bg-none border-none text-2xl cursor-pointer text-gray-500 p-1 rounded hover:bg-gray-100 transition-colors duration-300"
+                onClick={() => {
+                  setShowPasswordResetModal(false);
+                  setPasswordResetForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+                  setPasswordResetError('');
+                }}
+              >
+                ✕
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setPasswordResetError('');
+                if (passwordResetForm.newPassword !== passwordResetForm.confirmPassword) {
+                  setPasswordResetError('New password and confirmation do not match.');
+                  return;
+                }
+                const success = auth.updatePassword(passwordResetForm.oldPassword, passwordResetForm.newPassword);
+                if (!success) {
+                  setPasswordResetError('Old password is incorrect.');
+                  return;
+                }
+                setShowPasswordResetModal(false);
+                setPasswordResetForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+                alert('Password updated successfully.');
+              }}
+              className="flex flex-col gap-4"
+            >
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-1 block">Old Password:</label>
+                <input
+                  type="password"
+                  name="oldPassword"
+                  value={passwordResetForm.oldPassword}
+                  onChange={(e) => setPasswordResetForm(prev => ({ ...prev, oldPassword: e.target.value }))}
+                  required
+                  className="p-2 text-base border border-gray-300 rounded-lg w-full focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-1 block">New Password:</label>
+                <input
+                  type="password"
+                  name="newPassword"
+                  value={passwordResetForm.newPassword}
+                  onChange={(e) => setPasswordResetForm(prev => ({ ...prev, newPassword: e.target.value }))}
+                  required
+                  className="p-2 text-base border border-gray-300 rounded-lg w-full focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-semibold text-gray-700 mb-1 block">Confirm New Password:</label>
+                <input
+                  type="password"
+                  name="confirmPassword"
+                  value={passwordResetForm.confirmPassword}
+                  onChange={(e) => setPasswordResetForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
+                  required
+                  className="p-2 text-base border border-gray-300 rounded-lg w-full focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30"
+                />
+              </div>
+              {passwordResetError && (
+                <div className="text-red-600 text-sm">{passwordResetError}</div>
+              )}
+              <div className="flex justify-end gap-4 mt-2">
+                <button
+                  type="submit"
+                  className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600"
+                >
+                  Update Password
+                </button>
+                <button
+                  type="button"
+                  className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300"
+                  onClick={() => {
+                    setShowPasswordResetModal(false);
+                    setPasswordResetForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+                    setPasswordResetError('');
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {editingItem && (
+        <div className="fixed inset-0 w-screen h-screen bg-gray-800/75 flex justify-center items-center z-50 backdrop-blur-sm">
+          <div className="max-w-[600px] max-h-[80vh] w-[90%] bg-white rounded-xl p-6 overflow-y-auto shadow-2xl scale-95 transition-transform duration-200 z-50">
+            <div className="flex justify-between items-center mb-4 pb-2 border-b border-gray-200">
+              <h3 className="m-0 text-xl font-bold text-blue-800">Edit {title}</h3>
+              <button
+                className="bg-none border-none text-2xl cursor-pointer text-gray-500 p-1 rounded hover:bg-gray-100 transition-colors duration-300"
+                onClick={() => { setEditingItem(null); setFormData({}); }}
+              >
+                ✕
+              </button>
+            </div>
+            {renderForm(editingItem)}
+          </div>
+        </div>
+      )}
+
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-2xl font-bold">{title} Management</h2>
+        <div className="flex gap-2">
+          <button className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600" onClick={() => setShowAddModal(true)}>
+            Add New
+          </button>
+          {dataType !== 'overview' && (
+            <button className="bg-green-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-green-600 ml-2" onClick={() => setShowPasswordResetModal(true)}>
+              Reset Password
+            </button>
+          )}
+          <button className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2" onClick={() => handleExport('csv')}>
+            Export CSV
+          </button>
+          <button className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2" onClick={() => handleExport('json')}>
+            Export JSON
+          </button>
+          <button className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2" onClick={refreshData}>
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-4">
+        <SearchFilter
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
+          filterCategory={filterCategory}
+          setFilterCategory={setFilterCategory}
+          categories={['all', 'published', 'draft', 'archived']}
+        />
+
+        {selectedItems.length > 0 && (
+          <BulkActions
+            selectedCount={selectedItems.length}
+            onDelete={handleBulkDelete}
+            onUpdate={handleBulkUpdate}
+          />
+        )}
+
+        {renderTable()}
+      </div>
+    </div>
+  );
+};
