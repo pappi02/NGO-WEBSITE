@@ -1,0 +1,67 @@
+[
+  {
+    "id": 1,
+    "title": "Girls Education Initiative",
+    "description": "Providing scholarships, school supplies, and mentorship programs for vulnerable girls in rural Kenya to ensure they complete their education.",
+    "progress": 75,
+    "goal": 50000,
+    "raised": 37500,
+    "image": "/images/project-1.jpg",
+    "category": "Education",
+    "impact": "1500+ girls supported with education access",
+    "volunteers": 45,
+    "status": "ongoing"
+  },
+  {
+    "id": 2,
+    "title": "Women Skills Training Program",
+    "description": "Comprehensive skills training in entrepreneurship, digital literacy, and vocational skills for women in underserved communities.",
+    "progress": 60,
+    "goal": 30000,
+    "raised": 18000,
+    "image": "/images/project-2.jpg",
+    "category": "Women Empowerment",
+    "impact": "800+ women trained and empowered",
+    "volunteers": 32,
+    "status": "ongoing"
+  },
+  {
+    "id": 3,
+    "title": "Child Healthcare Access",
+    "description": "Mobile health clinics and vaccination programs targeting vulnerable children in remote Kenyan communities.",
+    "progress": 85,
+    "goal": 40000,
+    "raised": 34000,
+    "image": "/images/project-3.jpg",
+    "category": "Healthcare",
+    "impact": "2500+ children received healthcare services",
+    "volunteers": 28,
+    "status": "ongoing"
+  },
+  {
+    "id": 4,
+    "title": "Orphan Support Program",
+    "description": "Comprehensive support program providing food, shelter, education, and emotional support for orphaned and vulnerable children.",
+    "progress": 100,
+    "goal": 25000,
+    "raised": 25000,
+    "image": "/images/project-4.jpg",
+    "category": "Child Welfare",
+    "impact": "500+ orphaned children supported",
+    "volunteers": 56,
+    "status": "completed"
+  },
+  {
+    "id": 5,
+    "title": "Economic Empowerment for Single Mothers",
+    "description": "Microfinance and business training program specifically designed to help single mothers start and sustain small businesses.",
+    "progress": 40,
+    "goal": 35000,
+    "raised": 14000,
+    "image": "/images/project-5.jpg",
+    "category": "Economic Development",
+    "impact": "200+ single mothers economically empowered",
+    "volunteers": 24,
+    "status": "ongoing"
+  }
+]
