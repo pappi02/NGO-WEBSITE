@@ -1,0 +1,308 @@
+import React, { useState } from "react";
+import {
+  MapPin, Phone, Mail, Globe, Clock,
+  Facebook, Twitter, Instagram, Linkedin,
+  Send, CheckCircle
+} from "lucide-react";
+
+const Contact = () => {
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    subject: "",
+    message: ""
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
+  const ENTRY_IDS = {
+    name: "entry.937535932",
+    email: "entry.1571100196",
+    subject: "entry.530967496",
+    message: "entry.1563103562"
+  };
+  const GOOGLE_FORM_ACTION_URL =
+    "https://docs.google.com/forms/d/e/1FAIpQLSc8e9aTLmxo3DiDrQIohWphSkxOzIvmMkdx1TUofcKOa5L7kA/formResponse";
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      const formBody = new URLSearchParams();
+      formBody.append(ENTRY_IDS.name, formData.name);
+      formBody.append(ENTRY_IDS.email, formData.email);
+      formBody.append(ENTRY_IDS.subject, formData.subject);
+      formBody.append(ENTRY_IDS.message, formData.message);
+
+      await fetch(GOOGLE_FORM_ACTION_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: formBody
+      });
+
+      setIsSubmitted(true);
+      setFormData({ name: "", email: "", subject: "", message: "" });
+      setTimeout(() => setIsSubmitted(false), 5000);
+    } catch (error) {
+      console.error("Form submission error:", error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <section id="contact" className="py-12 bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-primary to-primary/80 rounded-full mb-4">
+            <Mail className="text-white text-2xl" />
+          </div>
+          <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-3 font-heading">
+            Get In <span className="text-primary">Touch</span>
+          </h2>
+          <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto leading-relaxed">
+            Ready to make a difference? We'd love to hear from you. Send us a message and let's start creating positive change together.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Contact Form */}
+          <div className="lg:col-span-2">
+            <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 hover:shadow-xl transition-all duration-300">
+              <div className="flex items-center mb-4">
+                <div className="w-8 h-8 bg-gradient-to-br from-primary to-primary/80 rounded-lg flex items-center justify-center mr-3">
+                  <Send className="text-white text-sm" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white font-heading">Send us a Message</h3>
+              </div>
+
+              {isSubmitted && (
+                <div className="mb-4 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg flex items-center">
+                  <CheckCircle className="text-green-500 mr-2" />
+                  <span className="text-green-700 dark:text-green-300 text-sm">Message sent successfully! We'll get back to you soon.</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="name" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      id="name"
+                      name="name"
+                      value={formData.name}
+                      onChange={handleInputChange}
+                      required
+                      className="w-95% px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all duration-200"
+                      placeholder="Enter your full name"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                      Email Address *
+                    </label>
+                    <input
+                      type="email"
+                      id="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      required
+                      className="w-95% px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all duration-200"
+                      placeholder="your.email@example.com"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="subject" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    Subject *
+                  </label>
+                  <input
+                    type="text"
+                    id="subject"
+                    name="subject"
+                    value={formData.subject}
+                    onChange={handleInputChange}
+                    required
+                    className="w-95% px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all duration-200"
+                    placeholder="What's this about?"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="message" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
+                    Message *
+                  </label>
+                  <textarea
+                    id="message"
+                    name="message"
+                    rows="5"
+                    value={formData.message}
+                    onChange={handleInputChange}
+                    required
+                    className="w-95% px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all duration-200 resize-none"
+                    placeholder="Tell us how we can help you..."
+                  ></textarea>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full bg-gradient-to-r from-primary to-primary/90 text-white py-3 px-6 rounded-lg font-semibold hover:from-primary/90 hover:to-primary transition-all duration-300 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="mr-2" size={18} />
+                      Send Message
+                    </>
+                  )}
+                </button>
+              </form>
+            </div>
+          </div>
+
+          {/* Contact Information */}
+          <div className="space-y-4">
+            <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 hover:shadow-xl transition-all duration-300">
+              <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4 font-heading">Contact Information</h3>
+
+              <div className="space-y-3">
+                <div className="flex items-start space-x-3 p-3 bg-gradient-to-r from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/5 rounded-lg hover:from-primary/10 hover:to-primary/15 transition-all duration-200">
+                  <div className="w-10 h-10 bg-gradient-to-br from-primary to-primary/80 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
+                    <MapPin className="text-white text-sm" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Address</h4>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">P.O. BOX 189-50406<br />Kenya</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start space-x-3 p-3 bg-gradient-to-r from-secondary/5 to-secondary/10 dark:from-secondary/10 dark:to-secondary/5 rounded-lg hover:from-secondary/10 hover:to-secondary/15 transition-all duration-200">
+                  <div className="w-10 h-10 bg-gradient-to-br from-secondary to-secondary/80 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
+                    <Phone className="text-white text-sm" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Phone</h4>
+                    <p className="text-sm text-gray-600 dark:text-gray-300">+254 722 383923</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start space-x-3 p-3 bg-gradient-to-r from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/5 rounded-lg hover:from-primary/10 hover:to-primary/15 transition-all duration-200">
+                  <div className="w-10 h-10 bg-gradient-to-br from-primary to-primary/80 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
+                    <Mail className="text-white text-sm" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Email</h4>
+                    <p className="text-sm text-gray-600 dark:text-gray-300">marynyangeso@gmail.com</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start space-x-3 p-3 bg-gradient-to-r from-secondary/5 to-secondary/10 dark:from-secondary/10 dark:to-secondary/5 rounded-lg hover:from-secondary/10 hover:to-secondary/15 transition-all duration-200">
+                  <div className="w-10 h-10 bg-gradient-to-br from-secondary to-secondary/80 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
+                    <Globe className="text-white text-sm" />
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Website</h4>
+                    <p className="text-sm text.gray-600 dark:text-gray-300">www.marynyangweso.org</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Office Hours */}
+            <div className="bg-white dark:bg.gray-800 p-6 rounded-2xl shadow-lg border border-gray-100 dark:border.gray-700 hover:shadow-xl transition-all duration-300">
+              <div className="flex items-center mb-3">
+                <div className="w-8 h-8 bg-gradient-to-br from-accent to.accent/80 rounded-lg flex items-center justify-center mr-3">
+                  <Clock className="text-white text-sm" />
+                </div>
+                <h4 className="font-semibold text.gray-900 dark:text.white">Office Hours</h4>
+              </div>
+              <div className="space-y-2 text.sm">
+                <div className="flex justify-between items-center py-1">
+                  <span className="text-gray-600 dark:text-gray-300">Monday - Friday:</span>
+                  <span className="font.medium text.gray-900 dark:text-white">8:00 AM - 5:00 PM</span>
+                </div>
+                <div className="flex justify-between items.center py-1">
+                  <span className="text.gray-600 dark:text-gray-300">Saturday:</span>
+                  <span className="font.medium text.gray-900 dark:text-white">9:00 AM - 2:00 PM</span>
+                </div>
+                <div className="flex justify-between items.center py-1">
+                  <span className="text.gray-600 dark:text-gray-300">Sunday:</span>
+                  <span className="font.medium text.gray-900 dark:text-white">Closed</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Social Media */}
+            <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 hover:shadow-xl transition-all duration-300">
+              <h4 className="font-semibold text-gray-900 dark:text-white mb-3">Follow Us</h4>
+              <div className="flex space-x-3">
+                <a
+                  href="#"
+                  className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-lg flex items-center justify-center text-white hover:scale-110 transition-transform duration-200"
+                  aria-label="Facebook"
+                >
+                  <Facebook size={16} />
+                </a>
+                <a
+                  href="#"
+                  className="w-10 h-10 bg-gradient-to-br from-sky-500 to-sky-600 rounded-lg flex items-center justify-center text-white hover:scale-110 transition-transform duration-200"
+                  aria-label="Twitter"
+                >
+                  <Twitter size={16} />
+                </a>
+                <a
+                  href="#"
+                  className="w-10 h-10 bg-gradient-to-br from-pink-500 to-pink-600 rounded-lg flex items-center justify-center text-white hover:scale-110 transition-transform duration-200"
+                  aria-label="Instagram"
+                >
+                  <Instagram size={16} />
+                </a>
+                <a
+                  href="#"
+                  className="w-10 h-10 bg-gradient-to-br from-blue-700 to-blue-800 rounded-lg flex items-center justify-center text-white hover:scale-110 transition-transform duration-200"
+                  aria-label="LinkedIn"
+                >
+                  <Linkedin size={16} />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Additional Info Section */}
+        <div className="mt-8 text-center">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 inline-block">
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              <span className="font-semibold text-primary">Emergency Contact:</span> For urgent matters, call us directly at{' '}
+              <a href="tel:+254722383923" className="font-semibold text-primary hover:underline">
+                +254 722 383923
+              </a>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default Contact;

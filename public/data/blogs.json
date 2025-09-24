@@ -1,0 +1,35 @@
+[
+  {
+    "id": 1,
+    "title": "Empowering Girls Through Education in Rural Kenya",
+    "excerpt": "Our Girls Education Initiative has reached a major milestone, providing scholarships and mentorship to over 1,500 vulnerable girls across rural Kenya communities.",
+    "content": "The Mary Nyangweso Foundation's commitment to girls' education continues to transform lives. Through our comprehensive program, we provide not just school fees and supplies, but also mentorship and life skills training that prepare these young women for leadership roles in their communities.",
+    "image": "/images/blog-1.jpg",
+    "date": "2024-01-15",
+    "readTime": "5 min read",
+    "author": "Mary Nyangweso",
+    "tags": ["education", "girls", "kenya", "empowerment"]
+  },
+  {
+    "id": 2,
+    "title": "Single Mothers Building Sustainable Futures",
+    "excerpt": "Meet Grace, a single mother from Kisumu who transformed her life through our economic empowerment program, now supporting her family and employing others in her community.",
+    "content": "Grace's story is just one of many success stories from our Economic Empowerment for Single Mothers program. Through microfinance support and business training, these remarkable women are not just surviving—they're thriving and creating opportunities for their families and communities.",
+    "image": "/images/blog-2.jpg",
+    "date": "2024-01-10",
+    "readTime": "4 min read",
+    "author": "Foundation Team",
+    "tags": ["women", "empowerment", "economic", "success"]
+  },
+  {
+    "id": 3,
+    "title": "Healthcare Access for Vulnerable Children",
+    "excerpt": "Our mobile health clinics have provided essential medical care to over 2,500 children in remote Kenyan communities, with vaccination rates reaching 95% coverage.",
+    "content": "Access to healthcare remains a critical challenge for vulnerable children in rural Kenya. Our Child Healthcare Access program brings medical services directly to communities that would otherwise have no access to pediatric care, vaccinations, and health education.",
+    "image": "/images/blog-3.jpg",
+    "date": "2024-01-05",
+    "readTime": "6 min read",
+    "author": "Dr. James Kiprop",
+    "tags": ["healthcare", "children", "vaccination", "rural"]
+  }
+]
