@@ -1,96 +1,41 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import DataService from '../services/DataService';
 
 const OurTeam = () => {
   const navigate = useNavigate();
   const [activeMember, setActiveMember] = useState(null);
+  const [teamMembers, setTeamMembers] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const teamMembers = [
-    {
-      id: 1,
-      name: "MARY NYANGWESO",
-      position: "Executive Director",
-      image: "/images/mary.jpeg",
-      email: "m.nyangweso@foundation.org",
-      phone: "Contact through foundation",
-      location: "Kenya",
-      education: "Master's Degree in Community Development",
-      profession: "Community Development Specialist",
-      currentEmployment: "Executive Director",
-      experience: "Over 20 years of experience in community development, social work, and organizational leadership",
-      bio: "As the Executive Director, Mary provides visionary leadership and strategic direction for the foundation. Her extensive experience in community development and deep commitment to social impact drives our mission to empower vulnerable children and women across Kenya."
-    },
-    {
-      id: 2,
-      name: "ELVIS E.M. MURULI",
-      position: "Chairperson",
-      image: "/images/elvis.jpeg",
-      email: "emuruli2015@gmail.com",
-      phone: "0722304102",
-      location: "Kakamega County, Vihiga",
-      education: "Bachelor of Arts - University of Nairobi (1990-1994)",
-      profession: "Economist",
-      currentEmployment: "Consultancy",
-      experience: "Over 30 years of experience in economic consulting and development work",
-      bio: "Elvis brings extensive experience in economic development and strategic planning to the foundation. His background in economics and consultancy work has been instrumental in shaping the organization's approach to sustainable development and poverty alleviation programs."
-    },
-    {
-      id: 3,
-      name: "SIMALA MAURICE SIANJE",
-      position: "Secretary",
-      image: "/images/maurice.jpeg",
-      email: "msimala@yahoo.co.uk",
-      phone: "0722383923 / 0732383923",
-      location: "Vihiga County, Emuhaya",
-      education: "Degree - Kisii University (2016-Ongoing), Diploma - Graffins College (2005)",
-      profession: "Businessman",
-      currentEmployment: "Business",
-      experience: "Over 15 years in business management and community development",
-      bio: "Maurice brings strong business acumen and community engagement skills to his role as Secretary. His ongoing education and business experience provide valuable insights into sustainable community development and organizational management."
-    },
-    {
-      id: 4,
-      name: "BEATRIX NYANGASI",
-      position: "Treasurer",
-      image: "/images/beatrix.jpeg",
-      email: "trixxiebie@gmail.com",
-      phone: "0769595308 / 0794664593",
-      location: "Vihiga County, Eldoret",
-      education: "Bachelor - Kabarak University (2021-2025), KCSE - Bishop Sulumet Girls (2016-2019)",
-      profession: "Music Director",
-      currentEmployment: "Music Director",
-      experience: "Young professional with fresh perspectives on youth engagement and creative approaches to community development",
-      bio: "Beatrix represents the next generation of leaders, bringing energy and innovative thinking to financial management. Her background in music and arts provides unique insights into creative approaches to community engagement and youth development programs."
-    },
-    {
-      id: 5,
-      name: "PROF. PHILIP MULAMA",
-      position: "Board Member",
-      image: "/images/prof mulama.jpeg",
-      email: "prof.mulama@foundation.org",
-      phone: "Contact through foundation",
-      location: "Kenya",
-      education: "Professor - Academic Background",
-      profession: "Academic/Professor",
-      currentEmployment: "Academic Institution",
-      experience: "Extensive academic and research experience in social development",
-      bio: "Professor Mulama brings academic rigor and research-based insights to the foundation's programs. His expertise in social development and community research helps ensure evidence-based approaches to our initiatives."
-    },
-    {
-      id: 6,
-      name: "MR. EMMANUEL AKUNDA",
-      position: "Board Member",
-      image: "/images/emmanuel.jpeg",
-      email: "e.akunda@foundation.org",
-      phone: "Contact through foundation",
-      location: "Kenya",
-      education: "Professional Background",
-      profession: "Professional",
-      currentEmployment: "Various Professional Engagements",
-      experience: "Diverse professional experience in community development",
-      bio: "Emmanuel contributes diverse professional experience and community insights to the board. His varied background brings different perspectives to strategic decision-making and program development."
-    }
-  ];
+  useEffect(() => {
+    const fetchTeamMembers = async () => {
+      try {
+        const dataService = new DataService();
+        const staff = await dataService.getStaff();
+        setTeamMembers(staff);
+      } catch (error) {
+        console.error('Error fetching team members:', error);
+        // Fallback to empty array or default data
+        setTeamMembers([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTeamMembers();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="py-5 bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800">
+        <div className="max-w-7xl mx-auto px-2 sm:px-2 lg:px-2 text-center">
+          <div className="text-xl font-bold text-gray-900 dark:text-white mb-4">Loading team members...</div>
+        </div>
+      </div>
+    );
+  }
+
 
   return (
     <div className="py-5 bg-gradient-to-br from-gray-50 via-white to-gray-50 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800">

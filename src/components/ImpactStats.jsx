@@ -19,15 +19,15 @@ const ImpactStats = () => {
   });
 
   const targets = {
-    children: 2847,
-    families: 1234,
-    villages: 12,
+    children: 360,
+    families: 137,
+    villages: 64,
     projects: 28
   };
 
   useEffect(() => {
     const animateCounters = () => {
-      const duration = 2500; // 2.5 seconds
+      const duration = 1500; // 2.5 seconds
       const steps = 75;
       const increment = duration / steps;
 

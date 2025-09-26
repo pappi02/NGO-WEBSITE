@@ -43,7 +43,7 @@ const Footer = () => {
       {/* Top Decorative Line */}
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-secondary to-primary"></div>
 
-      <div className="relative max-w-7xl mx-auto px-4 py-10 sm:py-14 lg:py-16">
+      <div className="relative max-w-7xl mx-auto px-4 py-4 sm:py-4 lg:py-4">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12">
           {/* Brand Section */}
           <div className="lg:col-span-4 space-y-4">
@@ -71,7 +71,7 @@ const Footer = () => {
               </div>
               <div className="flex items-center space-x-2 text-xs text-gray-600">
                 <i className="i-fa6-solid-globe text-primary"></i>
-                <span>www.marynyangweso.org</span>
+                <span>www.nyangwesofoundation.org</span>
               </div>
             </div>
           </div>

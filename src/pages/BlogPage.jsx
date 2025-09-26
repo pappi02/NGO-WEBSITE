@@ -9,6 +9,13 @@ const BlogPage = () => {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [selectedTags, setSelectedTags] = useState([]);
+
+  // Get unique tags from all posts
+  const allTags = [...new Set(posts.flatMap(post => post.tags || []))];
+
+  // Filter posts based on selected tags
+  const filteredPosts = selectedTags.length === 0 ? posts : posts.filter(post => post.tags && selectedTags.some(tag => post.tags.includes(tag)));
 
   useEffect(() => {
     const fetchBlogs = async () => {
@@ -60,10 +67,46 @@ const BlogPage = () => {
           </p>
         </div>
 
+        {/* Tag Filter */}
+        <div className="mt-8 flex justify-center">
+          <div className="w-full max-w-2xl">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Filter by Tags (Select multiple):
+            </label>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 p-4 border border-gray-300 rounded-lg bg-gray-50 dark:bg-gray-800">
+              {allTags.map((tag) => (
+                <label key={tag} className="flex items-center space-x-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selectedTags.includes(tag)}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setSelectedTags([...selectedTags, tag]);
+                      } else {
+                        setSelectedTags(selectedTags.filter(t => t !== tag));
+                      }
+                    }}
+                    className="cursor-pointer"
+                  />
+                  <span className="text-sm">{tag.charAt(0).toUpperCase() + tag.slice(1)}</span>
+                </label>
+              ))}
+            </div>
+            {selectedTags.length > 0 && (
+              <button
+                onClick={() => setSelectedTags([])}
+                className="mt-2 text-sm text-blue-600 hover:text-blue-800 underline"
+              >
+                Clear All Filters
+              </button>
+            )}
+          </div>
+        </div>
+
         <LatestNews />
 
         <div className="mt-12 max-w-lg mx-auto grid gap-5 lg:grid-cols-4 lg:max-w-none">
-          {posts.map((post) => (
+          {filteredPosts.map((post) => (
             <BlogPostCard key={post.id} post={post} />
           ))}
         </div>

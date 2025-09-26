@@ -23,7 +23,8 @@ const AdminPage = () => {
       description: 'Manage blog posts and articles',
       columns: [
         { key: 'title', label: 'Title' },
-        { key: 'author', label: 'Author' },
+        { key: 'content', label: 'Content', render: (content) => content?.substring(0, 100) + '...' },
+        { key: 'image', label: 'Image' },
         { key: 'date', label: 'Date' },
         { key: 'tags', label: 'Tags', render: (tags) => tags?.join(', ') }
       ]
@@ -51,6 +52,32 @@ const AdminPage = () => {
         { key: 'goal', label: 'Goal' },
         { key: 'raised', label: 'Raised' },
         { key: 'status', label: 'Status' }
+      ]
+    },
+    {
+      key: 'staff',
+      title: 'Staff',
+      icon: '👥',
+      description: 'Manage team members and staff',
+      columns: [
+        { key: 'name', label: 'Name' },
+        { key: 'position', label: 'Position' },
+        { key: 'email', label: 'Email' },
+        { key: 'phone', label: 'Phone' },
+        { key: 'location', label: 'Location' }
+      ]
+    },
+    {
+      key: 'news',
+      title: 'News',
+      icon: '📰',
+      description: 'Manage latest news and announcements',
+      columns: [
+        { key: 'title', label: 'Title' },
+        { key: 'content', label: 'Content', render: (content) => content?.substring(0, 100) + '...' },
+        { key: 'category', label: 'Category' },
+        { key: 'date', label: 'Date' },
+        { key: 'author', label: 'Author' }
       ]
     },
     ...(currentUser?.role === 'super_admin' ? [{
