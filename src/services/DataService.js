@@ -4,7 +4,9 @@ class DataService {
     this.data = {
       blogs: [],
       events: [],
-      projects: []
+      projects: [],
+      staff: [],
+      news: []
     };
   }
 
@@ -47,13 +49,26 @@ class DataService {
     }
   }
 
+  // Load staff data from JSON
+  async loadStaff() {
+    try {
+      const response = await fetch('/data/staff.json');
+      const staff = await response.json();
+      this.data.staff = staff;
+      return staff;
+    } catch (error) {
+      console.error('Error loading staff:', error);
+      return this.getDefaultStaff();
+    }
+  }
+
   // Default fallback data
   getDefaultBlogs() {
     return [
       {
         id: 1,
         title: "Our Latest Community Impact",
-        excerpt: "See how your donations are making a difference in local communities...",
+        content: "See how your donations are making a difference in local communities...",
         image: "/images/blog-1.jpg",
         date: "2024-01-15",
         readTime: "5 min read"
@@ -61,7 +76,7 @@ class DataService {
       {
         id: 2,
         title: "Volunteer Spotlight: Sarah's Story",
-        excerpt: "Meet Sarah, who has dedicated over 200 hours to our education programs...",
+        content: "Meet Sarah, who has dedicated over 200 hours to our education programs...",
         image: "/images/blog-2.jpg",
         date: "2024-01-10",
         readTime: "3 min read"
@@ -111,6 +126,25 @@ class DataService {
     ];
   }
 
+  getDefaultStaff() {
+    return [
+      {
+        id: 1,
+        name: "Default Staff Member",
+        position: "Staff",
+        image: "/images/default.jpg",
+        email: "staff@foundation.org",
+        phone: "Contact through foundation",
+        location: "Kenya",
+        education: "Professional Background",
+        profession: "Professional",
+        currentEmployment: "Foundation",
+        experience: "Community development experience",
+        bio: "Dedicated to the foundation's mission."
+      }
+    ];
+  }
+
   // Add new blog (would be saved to local storage or JSON)
   addBlog(blog) {
     const newBlog = {
@@ -130,6 +164,16 @@ class DataService {
     };
     this.data.events.push(newEvent);
     return newEvent;
+  }
+
+  // Add new staff member
+  addStaff(staffMember) {
+    const newStaff = {
+      id: Date.now(),
+      ...staffMember
+    };
+    this.data.staff.push(newStaff);
+    return newStaff;
   }
 
   // Get all data
@@ -159,6 +203,62 @@ class DataService {
       return await this.loadProjects();
     }
     return this.data.projects;
+  }
+
+  // Get staff (used by Staff components)
+  async getStaff() {
+    if (this.data.staff.length === 0) {
+      return await this.loadStaff();
+    }
+    return this.data.staff;
+  }
+
+  // Load news data from JSON
+  async loadNews() {
+    try {
+      const response = await fetch('/data/news.json');
+      const news = await response.json();
+      this.data.news = news;
+      return news;
+    } catch (error) {
+      console.error('Error loading news:', error);
+      return this.getDefaultNews();
+    }
+  }
+
+  // Get news (used by LatestNews component)
+  async getNews() {
+    if (this.data.news.length === 0) {
+      return await this.loadNews();
+    }
+    return this.data.news;
+  }
+
+  // Add new news item
+  addNews(newsItem) {
+    const newNews = {
+      id: Date.now(),
+      ...newsItem
+    };
+    this.data.news.push(newNews);
+    return newNews;
+  }
+
+  // Get default news data
+  getDefaultNews() {
+    return [
+      {
+        id: 1,
+        title: "Foundation Launches New Education Initiative",
+        content: "Our latest education program aims to support vulnerable children with school supplies and mentorship.",
+        image: "/images/news-1.jpg",
+        category: "Education",
+        date: "2024-01-15",
+        readTime: "3 min read",
+        author: "Foundation Team",
+        featured: true
+      }
+    ];
   }
 }
 

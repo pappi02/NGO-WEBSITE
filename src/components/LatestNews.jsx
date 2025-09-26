@@ -1,53 +1,29 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import DataService from '../services/DataService';
 
 const LatestNews = () => {
-  const newsArticles = [
-    {
-      id: 1,
-      title: "Foundation Launches New Education Initiative in Kakamega County",
-      excerpt: "Our latest education program aims to support 1,000 vulnerable children with school supplies, uniforms, and mentorship programs.",
-      image: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-      category: "Education",
-      date: "2024-01-15",
-      readTime: "3 min read",
-      author: "Mary Nyangweso Foundation",
-      featured: true
-    },
-    {
-      id: 2,
-      title: "Mobile Healthcare Clinic Reaches Remote Communities",
-      excerpt: "Our mobile clinic has successfully provided medical care to over 500 patients in underserved areas this month.",
-      image: "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-      category: "Healthcare",
-      date: "2024-01-12",
-      readTime: "4 min read",
-      author: "Dr. James Kiprop",
-      featured: false
-    },
-    {
-      id: 3,
-      title: "Women Empowerment Program Celebrates 100th Graduate",
-      excerpt: "The program has successfully trained and supported 100 women in starting their own businesses and achieving financial independence.",
-      image: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-      category: "Empowerment",
-      date: "2024-01-10",
-      readTime: "5 min read",
-      author: "Grace Wanjiku",
-      featured: false
-    },
-    {
-      id: 4,
-      title: "Foundation Receives Recognition for Transparency",
-      excerpt: "We are proud to announce that our foundation has been recognized for maintaining the highest standards of transparency and accountability.",
-      image: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80",
-      category: "Awards",
-      date: "2024-01-08",
-      readTime: "2 min read",
-      author: "Foundation Team",
-      featured: false
-    }
-  ];
+  const [newsArticles, setNewsArticles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedArticle, setSelectedArticle] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  useEffect(() => {
+    const dataService = new DataService();
+    const loadNews = async () => {
+      try {
+        const news = await dataService.getNews();
+        // Sort by date descending
+        const sortedNews = news.sort((a, b) => new Date(b.date) - new Date(a.date));
+        setNewsArticles(sortedNews);
+      } catch (error) {
+        console.error('Error loading news:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadNews();
+  }, []);
 
   const formatDate = (dateString) => {
     const date = new Date(dateString);
@@ -63,10 +39,43 @@ const LatestNews = () => {
       'Education': 'from-blue-500 to-blue-600',
       'Healthcare': 'from-green-500 to-green-600',
       'Empowerment': 'from-purple-500 to-purple-600',
-      'Awards': 'from-yellow-500 to-yellow-600'
+      'Awards': 'from-yellow-500 to-yellow-600',
+      'Partnerships': 'from-indigo-500 to-indigo-600',
+      'Events': 'from-pink-500 to-pink-600',
+      'Youth': 'from-teal-500 to-teal-600',
+      'Volunteers': 'from-orange-500 to-orange-600',
+      'Fundraising': 'from-red-500 to-red-600'
     };
     return colors[category] || 'from-gray-500 to-gray-600';
   };
+
+  const openModal = (article) => {
+    setSelectedArticle(article);
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setSelectedArticle(null);
+  };
+
+  const truncateContent = (content, maxLength = 150) => {
+    if (content.length <= maxLength) return content;
+    return content.substring(0, maxLength) + '...';
+  };
+
+  if (loading) {
+    return (
+      <section className="py-12 bg-gray-50 dark:bg-gray-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            <p className="mt-2 text-gray-600 dark:text-gray-400">Loading latest news...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="py-12 bg-gray-50 dark:bg-gray-800">
@@ -118,7 +127,7 @@ const LatestNews = () => {
                       {article.title}
                     </h3>
                     <p className="text-gray-600 dark:text-gray-300 leading-relaxed mb-4 text-sm">
-                      {article.excerpt}
+                      {truncateContent(article.content, 200)}
                     </p>
                     <div className="flex items-center gap-3 mb-4 text-xs text-gray-500 dark:text-gray-400">
                       <span className="flex items-center gap-1">
@@ -134,13 +143,13 @@ const LatestNews = () => {
                         {article.author}
                       </span>
                     </div>
-                    <Link
-                      to="/blog"
+                    <button
+                      onClick={() => openModal(article)}
                       className="inline-flex items-center gap-1 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-white px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
                     >
                       <span>Read Full Article</span>
                       <i className="i-fa6-solid-arrow-right text-xs"></i>
-                    </Link>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -153,7 +162,8 @@ const LatestNews = () => {
           {newsArticles.filter(article => !article.featured).map((article) => (
             <div
               key={article.id}
-              className="group bg-white dark:bg-gray-900 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 border border-gray-200 dark:border-gray-700 overflow-hidden"
+              className="group bg-white dark:bg-gray-900 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 border border-gray-200 dark:border-gray-700 overflow-hidden cursor-pointer"
+              onClick={() => openModal(article)}
             >
               {/* Image */}
               <div className="relative h-32 overflow-hidden">
@@ -176,7 +186,7 @@ const LatestNews = () => {
                   {article.title}
                 </h3>
                 <p className="text-gray-600 dark:text-gray-300 text-sm leading-relaxed mb-3 line-clamp-2">
-                  {article.excerpt}
+                  {truncateContent(article.content)}
                 </p>
 
                 {/* Meta Info */}
@@ -192,13 +202,13 @@ const LatestNews = () => {
                 </div>
 
                 {/* Read More Button */}
-                <Link
-                  to="/blog"
+                <button
+                  onClick={() => openModal(article)}
                   className="inline-flex items-center gap-1 text-primary hover:text-primary/80 text-sm font-semibold transition-colors duration-300"
                 >
                   <span>Read More</span>
                   <i className="i-fa6-solid-arrow-right text-xs"></i>
-                </Link>
+                </button>
               </div>
             </div>
           ))}
@@ -206,15 +216,50 @@ const LatestNews = () => {
 
         {/* View All Button */}
         <div className="text-center">
-          <Link
-            to="/blog"
+          <button
+            onClick={() => window.location.href = '/blog'}
             className="inline-flex items-center gap-1 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-white px-6 py-2 rounded-lg text-sm font-semibold transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-xl"
           >
             <span>View All News</span>
             <i className="i-fa6-solid-arrow-right text-xs"></i>
-          </Link>
+          </button>
         </div>
       </div>
+
+      {/* Modal */}
+      {isModalOpen && selectedArticle && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex justify-between items-start mb-4">
+                <div>
+                  <span className={`inline-block bg-gradient-to-r ${getCategoryColor(selectedArticle.category)} text-white px-2 py-1 rounded-full text-xs font-semibold mb-2`}>
+                    {selectedArticle.category}
+                  </span>
+                  <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{selectedArticle.title}</h2>
+                </div>
+                <button
+                  onClick={closeModal}
+                  className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-700 rounded-full transition-colors duration-200"
+                >
+                  <i className="i-fa6-solid-x text-2xl"></i>
+                </button>
+              </div>
+              <img className="w-full h-64 object-cover rounded-lg mb-4" src={selectedArticle.image} alt={selectedArticle.title} />
+              <div className="prose prose-lg dark:prose-invert max-w-none">
+                <p className="text-gray-600 dark:text-gray-300 whitespace-pre-line">{selectedArticle.content}</p>
+              </div>
+              <div className="mt-6 flex items-center text-sm text-gray-500 dark:text-gray-400">
+                <span>By {selectedArticle.author}</span>
+                <span className="mx-2">•</span>
+                <time dateTime={selectedArticle.date}>{formatDate(selectedArticle.date)}</time>
+                <span className="mx-2">•</span>
+                <span>{selectedArticle.readTime}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

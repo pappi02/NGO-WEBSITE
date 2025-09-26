@@ -15,6 +15,17 @@ export const AdminDashboard = ({ dataType, title, columns }) => {
 
   const adminDataHook = useAdminData(dataType);
 
+  // Available tags for blogs
+  const availableTags = [
+    'education', 'girls', 'kenya', 'empowerment', 'women', 'children', 'healthcare',
+    'vaccination', 'rural', 'economic', 'success', 'community', 'development', 'youth'
+  ];
+
+  // Available categories for news
+  const availableCategories = [
+    'Education', 'Healthcare', 'Empowerment', 'Awards', 'Community', 'Development', 'Events', 'Success Stories'
+  ];
+
   const isAdmins = dataType === 'admins';
 
   const {
@@ -54,6 +65,21 @@ export const AdminDashboard = ({ dataType, title, columns }) => {
   const [showPasswordResetModal, setShowPasswordResetModal] = useState(false);
   const [passwordResetForm, setPasswordResetForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
   const [passwordResetError, setPasswordResetError] = useState('');
+  const [wordCount, setWordCount] = useState(0);
+
+  useEffect(() => {
+    if (editingItem) {
+      setFormData(editingItem);
+      // Set word count for content field
+      if (editingItem.content) {
+        const words = editingItem.content.trim().split(/\s+/).filter(word => word.length > 0);
+        setWordCount(words.length);
+      }
+    } else {
+      setFormData({});
+      setWordCount(0);
+    }
+  }, [editingItem]);
 
   useEffect(() => {
     const loadAllData = async () => {
@@ -141,6 +167,12 @@ export const AdminDashboard = ({ dataType, title, columns }) => {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+
+    // Update word count for content field
+    if (name === 'content') {
+      const words = value.trim().split(/\s+/).filter(word => word.length > 0);
+      setWordCount(words.length);
+    }
   };
 
   const renderForm = (item = {}) => (
@@ -148,14 +180,75 @@ export const AdminDashboard = ({ dataType, title, columns }) => {
       {columns.map(col => (
         <div key={col.key}>
           <label className="text-sm font-semibold text-gray-700 mb-1 block">{col.label}:</label>
-          <input
-            type={col.key === 'password' ? 'password' : (col.type || 'text')}
-            name={col.key}
-            value={formData[col.key] || item[col.key] || ''}
-            onChange={handleInputChange}
-            required={col.key !== 'password' || !editingItem} // Password required only for new admins
-            className="p-2 text-base border border-gray-300 rounded-lg transition-colors duration-300 focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30 w-full"
-          />
+          {col.key === 'tags' && dataType === 'blogs' ? (
+            <div className="space-y-2">
+              <div className="text-sm text-gray-600 mb-2">Select relevant tags:</div>
+              <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto border border-gray-300 rounded-lg p-2">
+                {availableTags.map((tag) => (
+                  <label key={tag} className="flex items-center space-x-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={(formData[col.key] || item[col.key] || []).includes(tag)}
+                      onChange={(e) => {
+                        const currentTags = formData[col.key] || item[col.key] || [];
+                        if (e.target.checked) {
+                          setFormData((prev) => ({ ...prev, [col.key]: [...currentTags, tag] }));
+                        } else {
+                          setFormData((prev) => ({ ...prev, [col.key]: currentTags.filter(t => t !== tag) }));
+                        }
+                      }}
+                      className="cursor-pointer"
+                    />
+                    <span className="text-sm">{tag.charAt(0).toUpperCase() + tag.slice(1)}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          ) : col.key === 'category' && dataType === 'news' ? (
+            <select
+              name={col.key}
+              value={formData[col.key] || item[col.key] || ''}
+              onChange={handleInputChange}
+              className="p-2 text-base border border-gray-300 rounded-lg transition-colors duration-300 focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30 w-full"
+              required
+            >
+              <option value="">Select a category</option>
+              {availableCategories.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          ) : col.key === 'content' ? (
+            <div>
+              <textarea
+                name={col.key}
+                value={formData[col.key] || item[col.key] || ''}
+                onChange={handleInputChange}
+                placeholder={`Enter ${col.label.toLowerCase()} (Max 3000 words)`}
+                className="p-3 text-base border border-gray-300 rounded-lg transition-colors duration-300 focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30 w-full h-40 resize-vertical"
+                maxLength={15000} // Approximate for 3000 words
+                required
+              />
+              <div className="text-right text-sm text-gray-500 mt-1">
+                {wordCount}/3000 words
+              </div>
+              {wordCount > 3000 && (
+                <div className="text-red-500 text-sm mt-1">
+                  Content exceeds 3000 words limit. Please shorten it.
+                </div>
+              )}
+            </div>
+          ) : (
+            <input
+              type={col.key === 'password' ? 'password' : (col.type || 'text')}
+              name={col.key}
+              value={formData[col.key] || item[col.key] || ''}
+              onChange={handleInputChange}
+              required={col.key !== 'password' || !editingItem}
+              className="p-2 text-base border border-gray-300 rounded-lg transition-colors duration-300 focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30 w-full"
+            />
+          )}
         </div>
       ))}
       {dataType === 'admins' && !editingItem && (

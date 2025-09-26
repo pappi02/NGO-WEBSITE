@@ -29,6 +29,12 @@ export const useAdminData = (dataType) => {
         case 'events':
           result = await dataService.getEvents();
           break;
+        case 'staff':
+          result = await dataService.getStaff();
+          break;
+        case 'news':
+          result = await dataService.getNews();
+          break;
         case 'donations':
           result = []; // Placeholder - getDonations not implemented in DataService
           break;

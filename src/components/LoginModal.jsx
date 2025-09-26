@@ -81,13 +81,7 @@ const LoginModal = ({ onLogin, onClose }) => {
           </div>
         </form>
 
-        <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-          <p className="text-sm text-blue-800">
-            <strong>Default Credentials:</strong><br />
-            Username: admin<br />
-            Password: REMOVED
-          </p>
-        </div>
+        
       </div>
     </div>
   );
