@@ -6,32 +6,32 @@ const GetInvolved = () => {
   const [selectedAction, setSelectedAction] = useState(null);
   const [formData, setFormData] = useState({});
 
-  // ✅ Google Form URLs and Entry IDs
+  // ✅ Google Form URLs and Entry IDs from environment variables
   const GOOGLE_FORMS = {
     volunteer: {
-      url: "https://docs.google.com/forms/d/e/1FAIpQLSeWWsxG8ZEK62Q09NY1WOPMMOmd-O0_D12D_pS4btaL5sQ36A/formResponse",
+      url: import.meta.env.VITE_VOLUNTEER_FORM_URL,
       entries: {
-        fullName: "entry.53942224",
-        email: "entry.1131368693",
-        phone: "entry.1692591623",
-        skills: "entry.1077463012",
+        fullName: import.meta.env.VITE_VOLUNTEER_FULLNAME_ENTRY,
+        email: import.meta.env.VITE_VOLUNTEER_EMAIL_ENTRY,
+        phone: import.meta.env.VITE_VOLUNTEER_PHONE_ENTRY,
+        skills: import.meta.env.VITE_VOLUNTEER_SKILLS_ENTRY,
       },
     },
     partner: {
-      url: "https://docs.google.com/forms/d/e/1FAIpQLSfiFFI2VkdhyLf5g7hiRLyJpObUzVxdYE1ZU5_64IOyc7AYGg/formResponse",
+      url: import.meta.env.VITE_PARTNER_FORM_URL,
       entries: {
-        organization: "entry.234269228",
-        contactPerson: "entry.2081121196",
-        email: "entry.1281918060",
-        proposal: "entry.687240177",
+        organization: import.meta.env.VITE_PARTNER_ORGANIZATION_ENTRY,
+        contactPerson: import.meta.env.VITE_PARTNER_CONTACTPERSON_ENTRY,
+        email: import.meta.env.VITE_PARTNER_EMAIL_ENTRY,
+        proposal: import.meta.env.VITE_PARTNER_PROPOSAL_ENTRY,
       },
     },
     spread: {
-      url: "https://docs.google.com/forms/d/e/1FAIpQLSf903TyZuU_1ETxCDTMp1eKmegS8Sn7mUpWieA2Ci6T-OM7tw/formResponse",
+      url: import.meta.env.VITE_SPREAD_FORM_URL,
       entries: {
-        fullName: "entry.1157784351",
-        email: "entry.1279706530",
-        platforms: "entry.1667226699",
+        fullName: import.meta.env.VITE_SPREAD_FULLNAME_ENTRY,
+        email: import.meta.env.VITE_SPREAD_EMAIL_ENTRY,
+        platforms: import.meta.env.VITE_SPREAD_PLATFORMS_ENTRY,
       },
     },
   };

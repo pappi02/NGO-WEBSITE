@@ -20,10 +20,10 @@ const TransparencyPage = () => {
   ];
 
   const donorAcknowledgements = [
-    { name: 'Global Impact Foundation', amount: '$500,000', type: 'Platinum Donor' },
-    { name: 'Community Trust Fund', amount: '$250,000', type: 'Gold Donor' },
-    { name: 'Individual Donors', amount: '$150,000+', type: 'Silver Circle' },
-    { name: 'Corporate Partners', amount: '$100,000', type: 'Bronze Partners' },
+    { name: 'Global Impact Foundation', amount: 'KES 500,000', type: 'Platinum Donor' },
+    { name: 'Community Trust Fund', amount: 'KES 250,000', type: 'Gold Donor' },
+    { name: 'Individual Donors', amount: 'KES 150,000+', type: 'Silver Circle' },
+    { name: 'Corporate Partners', amount: 'KES 100,000', type: 'Bronze Partners' },
   ];
 
   return (
