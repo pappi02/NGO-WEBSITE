@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 
 const EnhancedDonation = () => {
   const [donationAmount, setDonationAmount] = useState("");
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("KES");
   const [isRecurring, setIsRecurring] = useState(false);
   const [donorInfo, setDonorInfo] = useState({
     name: "",
@@ -145,7 +145,7 @@ const EnhancedDonation = () => {
   // ✅ Close/Reset Form Handler
   const handleClose = () => {
     setDonationAmount("");
-    setCurrency("USD");
+    setCurrency("KES");
     setIsRecurring(false);
     setDonorInfo({ name: "", email: "", message: "" });
   };

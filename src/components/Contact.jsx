@@ -1,9 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
+// import ReCAPTCHA from "react-google-recaptcha";
 import {
   MapPin, Phone, Mail, Globe, Clock,
   Facebook, Twitter, Instagram, Linkedin,
   Send, CheckCircle
 } from "lucide-react";
+import { validateForm } from "../utils/validation";
 
 const Contact = () => {
   const [formData, setFormData] = useState({
@@ -14,6 +16,9 @@ const Contact = () => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [errors, setErrors] = useState({});
+  // const [recaptchaToken, setRecaptchaToken] = useState(null);
+  // const recaptchaRef = useRef(null);
 
   const ENTRY_IDS = {
     name: "entry.937535932",
@@ -21,8 +26,8 @@ const Contact = () => {
     subject: "entry.530967496",
     message: "entry.1563103562"
   };
-  const GOOGLE_FORM_ACTION_URL =
-    "https://docs.google.com/forms/d/e/1FAIpQLSc8e9aTLmxo3DiDrQIohWphSkxOzIvmMkdx1TUofcKOa5L7kA/formResponse";
+  const GOOGLE_FORM_ACTION_URL = import.meta.env.VITE_GOOGLE_CONTACT_FORM_URL;
+  // const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY;
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -30,34 +35,68 @@ const Contact = () => {
       ...prev,
       [name]: value
     }));
+    setErrors(prev => ({ ...prev, [name]: null }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // Validate form
+    const validationRules = {
+      name: { required: true, minLength: 2 },
+      email: { required: true, email: true },
+      subject: { required: true, minLength: 5 },
+      message: { required: true, minLength: 10 }
+    };
+    const { isValid, errors: validationErrors } = validateForm(formData, validationRules);
+    setErrors(validationErrors);
+
+    if (!isValid) {
+      return;
+    }
+
+    // // Check reCAPTCHA (only if site key is configured and valid)
+    // if (RECAPTCHA_SITE_KEY && !recaptchaToken) {
+    //   setErrors({ recaptcha: "Please complete the reCAPTCHA verification." });
+    //   return;
+    // }
+
     setIsSubmitting(true);
+    setErrors({});
 
     try {
       const formBody = new URLSearchParams();
-      formBody.append(ENTRY_IDS.name, formData.name);
-      formBody.append(ENTRY_IDS.email, formData.email);
-      formBody.append(ENTRY_IDS.subject, formData.subject);
-      formBody.append(ENTRY_IDS.message, formData.message);
+      formBody.append(ENTRY_IDS.name, formData.name.trim());
+      formBody.append(ENTRY_IDS.email, formData.email.trim());
+      formBody.append(ENTRY_IDS.subject, formData.subject.trim());
+      formBody.append(ENTRY_IDS.message, formData.message.trim());
 
-      await fetch(GOOGLE_FORM_ACTION_URL, {
+      const response = await fetch(GOOGLE_FORM_ACTION_URL, {
         method: "POST",
         mode: "no-cors",
         body: formBody
       });
 
+      // Since mode: "no-cors", we can't check response.ok, but assume success
       setIsSubmitted(true);
       setFormData({ name: "", email: "", subject: "", message: "" });
+      // setRecaptchaToken(null);
+      // recaptchaRef.current?.reset();
       setTimeout(() => setIsSubmitted(false), 5000);
     } catch (error) {
       console.error("Form submission error:", error);
+      setErrors({ submit: "Failed to send message. Please try again." });
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  // const onRecaptchaChange = (token) => {
+  //   setRecaptchaToken(token);
+  //   if (errors.recaptcha) {
+  //     setErrors(prev => ({ ...prev, recaptcha: null }));
+  //   }
+  // };
 
   return (
     <section id="contact" className="py-12 bg-gradient-to-br from-gray-50 via-white to-gray-100 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
@@ -106,9 +145,14 @@ const Contact = () => {
                       value={formData.name}
                       onChange={handleInputChange}
                       required
-                      className="w-95% px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all duration-200"
+                      aria-invalid={!!errors.name}
+                      aria-describedby={errors.name ? "name-error" : undefined}
+                      className={`w-90% px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all duration-200 ${errors.name ? 'border-red-500 dark:border-red-400 ring-red-500/50' : 'border border-gray-300 dark:border-gray-600 focus:border-primary'}`}
                       placeholder="Enter your full name"
                     />
+                    {errors.name && (
+                      <p id="name-error" className="text-red-500 text-sm mt-1">{errors.name}</p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="email" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
@@ -121,9 +165,14 @@ const Contact = () => {
                       value={formData.email}
                       onChange={handleInputChange}
                       required
-                      className="w-95% px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all duration-200"
+                      aria-invalid={!!errors.email}
+                      aria-describedby={errors.email ? "email-error" : undefined}
+                      className={`w-90% px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all duration-200 ${errors.email ? 'border-red-500 dark:border-red-400 ring-red-500/50' : 'border border-gray-300 dark:border-gray-600 focus:border-primary'}`}
                       placeholder="your.email@example.com"
                     />
+                    {errors.email && (
+                      <p id="email-error" className="text-red-500 text-sm mt-1">{errors.email}</p>
+                    )}
                   </div>
                 </div>
 
@@ -138,9 +187,14 @@ const Contact = () => {
                     value={formData.subject}
                     onChange={handleInputChange}
                     required
-                    className="w-95% px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all duration-200"
+                    aria-invalid={!!errors.subject}
+                    aria-describedby={errors.subject ? "subject-error" : undefined}
+                    className={`w-95% px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all duration-200 ${errors.subject ? 'border-red-500 dark:border-red-400 ring-red-500/50' : 'border border-gray-300 dark:border-gray-600 focus:border-primary'}`}
                     placeholder="What's this about?"
                   />
+                  {errors.subject && (
+                    <p id="subject-error" className="text-red-500 text-sm mt-1">{errors.subject}</p>
+                  )}
                 </div>
 
                 <div>
@@ -154,14 +208,39 @@ const Contact = () => {
                     value={formData.message}
                     onChange={handleInputChange}
                     required
-                    className="w-95% px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all duration-200 resize-none"
+                    aria-required="true"
+                    aria-invalid={!!errors.message}
+                    aria-describedby={errors.message ? "message-error" : undefined}
+                    className={`w-95% px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all duration-200 resize-none ${errors.message ? 'border-red-500 dark:border-red-400 ring-red-500/50' : 'border border-gray-300 dark:border-gray-600 focus:border-primary'}`}
                     placeholder="Tell us how we can help you..."
                   ></textarea>
+                  {errors.message && (
+                    <p id="message-error" className="text-red-500 text-sm mt-1">{errors.message}</p>
+                  )}
                 </div>
+
+                {/* {RECAPTCHA_SITE_KEY && (
+                  <div>
+                    <ReCAPTCHA
+                      ref={recaptchaRef}
+                      sitekey={RECAPTCHA_SITE_KEY}
+                      onChange={onRecaptchaChange}
+                      theme="light"
+                    />
+                    {errors.recaptcha && <p className="text-red-500 text-sm mt-1">{errors.recaptcha}</p>}
+                  </div>
+                )} */}
+
+                {errors.submit && (
+                  <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+                    <p className="text-red-700 dark:text-red-300 text-sm">{errors.submit}</p>
+                  </div>
+                )}
 
                 <button
                   type="submit"
                   disabled={isSubmitting}
+                  aria-describedby="submit-button-description"
                   className="w-full bg-gradient-to-r from-primary to-primary/90 text-white py-3 px-6 rounded-lg font-semibold hover:from-primary/90 hover:to-primary transition-all duration-300 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none flex items-center justify-center"
                 >
                   {isSubmitting ? (
@@ -176,13 +255,37 @@ const Contact = () => {
                     </>
                   )}
                 </button>
+                <p id="submit-button-description" className="sr-only">Submit the contact form to send a message</p>
               </form>
+            </div>
+
+            {/* Map Section */}
+            <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 hover:shadow-xl transition-all duration-300 mt-6">
+              <div className="flex items-center mb-4">
+                <div className="w-8 h-8 bg-gradient-to-br from-primary to-primary/80 rounded-lg flex items-center justify-center mr-3">
+                  <MapPin className="text-white text-sm" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 dark:text-white font-heading">Our Location</h3>
+              </div>
+              <div className="aspect-video rounded-lg overflow-hidden">
+                <iframe
+                  src="https://maps.google.com/maps?q=Emihaya+Centre+Kenya&output=embed"
+                  width="100%"
+                  height="100%"
+                  style={{ border: 0 }}
+                  allowFullScreen=""
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  title="Emuhaya Centre Location"
+                ></iframe>
+              </div>
+              
             </div>
           </div>
 
           {/* Contact Information */}
           <div className="space-y-4">
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 hover:shadow-xl transition-all duration-300">
+            <div className="bg-white dark:bg-gray-800 p-3 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 hover:shadow-xl transition-all duration-300">
               <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4 font-heading">Contact Information</h3>
 
               <div className="space-y-3">
@@ -222,32 +325,36 @@ const Contact = () => {
                   </div>
                   <div>
                     <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Website</h4>
-                    <p className="text-sm text.gray-600 dark:text-gray-300">www.marynyangweso.org</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-300">www.nyangwesofoundation.org</p>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Office Hours */}
-            <div className="bg-white dark:bg.gray-800 p-6 rounded-2xl shadow-lg border border-gray-100 dark:border.gray-700 hover:shadow-xl transition-all duration-300">
+            <div className="bg-white dark:bg-gray-800 p-6 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 hover:shadow-xl transition-all duration-300">
               <div className="flex items-center mb-3">
-                <div className="w-8 h-8 bg-gradient-to-br from-accent to.accent/80 rounded-lg flex items-center justify-center mr-3">
+                <div className="w-8 h-8 bg-gradient-to-br from-accent to-accent/80 rounded-lg flex items-center justify-center mr-3">
                   <Clock className="text-white text-sm" />
                 </div>
-                <h4 className="font-semibold text.gray-900 dark:text.white">Office Hours</h4>
+                <h4 className="font-semibold text-gray-900 dark:text-white">Office Hours</h4>
               </div>
-              <div className="space-y-2 text.sm">
+              <div className="space-y-2 text-sm">
                 <div className="flex justify-between items-center py-1">
-                  <span className="text-gray-600 dark:text-gray-300">Monday - Friday:</span>
-                  <span className="font.medium text.gray-900 dark:text-white">8:00 AM - 5:00 PM</span>
+                  <span className="text-gray-600 dark:text-gray-300">Monday - Thursday:</span>
+                  <span className="font-medium text-gray-900 dark:text-white">08:30 AM - 12:30 PM & 2:00 PM - 5:00 PM</span>
                 </div>
-                <div className="flex justify-between items.center py-1">
-                  <span className="text.gray-600 dark:text-gray-300">Saturday:</span>
-                  <span className="font.medium text.gray-900 dark:text-white">9:00 AM - 2:00 PM</span>
+                <div className="flex justify-between items-center py-1">
+                  <span className="text-gray-600 dark:text-gray-300">Friday:</span>
+                  <span className="font-medium text-gray-900 dark:text-white">08:30 AM - 1:00 PM</span>
                 </div>
-                <div className="flex justify-between items.center py-1">
-                  <span className="text.gray-600 dark:text-gray-300">Sunday:</span>
-                  <span className="font.medium text.gray-900 dark:text-white">Closed</span>
+                <div className="flex justify-between items-center py-1">
+                  <span className="text-gray-600 dark:text-gray-300">Saturday:</span>
+                  <span className="font-medium text-gray-900 dark:text-white">Closed</span>
+                </div>
+                <div className="flex justify-between items-center py-1">
+                  <span className="text-gray-600 dark:text-gray-300">Sunday:</span>
+                  <span className="font-medium text-gray-900 dark:text-white">Closed</span>
                 </div>
               </div>
             </div>

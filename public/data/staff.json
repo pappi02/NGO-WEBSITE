@@ -1,17 +1,17 @@
 [
   {
     "id": 1,
-    "name": "MARY NYANGWESO",
-    "position": "Executive Director",
-    "image": "/images/mary.jpeg",
+    "name": "PROF. MARY NYANGWESO",
+    "position": "Founder",
+    "image": "/images/founder2.jpeg",
     "email": "m.nyangweso@foundation.org",
     "phone": "Contact through foundation",
     "location": "Kenya",
     "education": "Master's Degree in Community Development",
     "profession": "Community Development Specialist",
-    "currentEmployment": "Executive Director",
+    "currentEmployment": "Board Member",
     "experience": "Over 20 years of experience in community development, social work, and organizational leadership",
-    "bio": "As the Executive Director, Mary provides visionary leadership and strategic direction for the foundation. Her extensive experience in community development and deep commitment to social impact drives our mission to empower vulnerable children and women across Kenya."
+    "bio": "Mary brings extensive experience in community development and social impact to the board. Her deep commitment to empowering vulnerable children and women across Kenya continues to guide the foundation's mission and strategic direction."
   },
   {
     "id": 2,
@@ -30,16 +30,16 @@
   {
     "id": 3,
     "name": "SIMALA MAURICE SIANJE",
-    "position": "Secretary",
+    "position": "Executive Director & CEO",
     "image": "/images/maurice.jpeg",
     "email": "msimala@yahoo.co.uk",
     "phone": "0722383923 / 0732383923",
     "location": "Vihiga County, Emuhaya",
     "education": "Degree - Kisii University (2016-Ongoing), Diploma - Graffins College (2005)",
     "profession": "Businessman",
-    "currentEmployment": "Business",
+    "currentEmployment": "Executive Director & CEO",
     "experience": "Over 15 years in business management and community development",
-    "bio": "Maurice brings strong business acumen and community engagement skills to his role as Secretary. His ongoing education and business experience provide valuable insights into sustainable community development and organizational management."
+    "bio": "As Executive Director and CEO, Maurice provides visionary leadership and strategic direction for the foundation. His strong business acumen, community engagement skills, and ongoing education drive our mission to empower vulnerable children and women across Kenya through sustainable development initiatives."
   },
   {
     "id": 4,

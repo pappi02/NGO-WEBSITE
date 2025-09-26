@@ -156,8 +156,8 @@ const ProjectDetail = () => {
               <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">Funding Progress</h3>
               <ProgressBar progress={project.progress} />
               <div className="mt-4 flex justify-between text-sm text-gray-600 dark:text-gray-400">
-                <span>Raised: ${project.raised.toLocaleString()}</span>
-                <span>Goal: ${project.goal.toLocaleString()}</span>
+                <span>Raised: KES {project.raised.toLocaleString()}</span>
+                <span>Goal: KES {project.goal.toLocaleString()}</span>
               </div>
               <div className="mt-2 text-right">
                 <span className="text-lg font-semibold text-primary">{project.progress}% Complete</span>
@@ -172,7 +172,7 @@ const ProjectDetail = () => {
               </p>
               <Link
                 to="/donate"
-                className="w-full bg-primary text-white text-center py-3 px-6 rounded-lg hover:bg-yellow-600 transition-colors font-semibold block"
+                className="w-80% bg-primary text-white text-center py-3 px-6 rounded-lg hover:bg-yellow-600 transition-colors font-semibold block"
               >
                 Donate Now
               </Link>

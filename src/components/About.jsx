@@ -170,10 +170,6 @@ const About = () => {
                 We operate as a comprehensive support network through:
               </p>
               <div className="space-y-4">
-                <div className="flex items-center p-3 rounded-lg bg-primary/5">
-                  <Network className="w-5 h-5 text-primary mr-3" />
-                  <span className="text-gray-700 dark:text-gray-300">Network coordination for NGOs/CBOs</span>
-                </div>
                 <div className="flex items-center p-3 rounded-lg bg-secondary/5">
                   <GraduationCap className="w-5 h-5 text-secondary mr-3" />
                   <span className="text-gray-700 dark:text-gray-300">Educational support and sponsorship</span>
@@ -418,7 +414,7 @@ const About = () => {
               Join Our Mission
             </h2>
             <p className="text-lg md:text-xl text-gray-600 dark:text-gray-300 leading-relaxed mb-8">
-              Together, we can create lasting change in communities across Kenya.
+              Together, we can create lasting change across the five counties we operate in.
               Your support helps us empower the vulnerable and build a more equitable society.
             </p>
           </div>

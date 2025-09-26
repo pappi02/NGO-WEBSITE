@@ -3,6 +3,7 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import Navbar from './components/Navbar';
 import SEOHelmet from './components/SEOHelmet';
+import ScrollToTop from './components/ScrollToTop';
 import HomePage from './pages/HomePage';
 import AboutPage from './pages/AboutPage';
 import ProjectsPage from './pages/ProjectsPage';
@@ -59,6 +60,7 @@ function AppContent() {
           <Route path="/admin" element={<AdminPage />} />
         </Routes>
       </main>
+      <ScrollToTop />
     </div>
   );
 }

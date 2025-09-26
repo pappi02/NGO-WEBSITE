@@ -17,32 +17,32 @@ const PartnersSection = () => {
   const partners = [
     {
       name: "Ministry of Education",
-      logo: "https://via.placeholder.com/200x100/2563eb/ffffff?text=MOE",
+      logo: "data:image/svg+xml;charset=UTF-8,<svg width='200' height='100' xmlns='http://www.w3.org/2000/svg'><rect width='200' height='100' fill='%232563eb'/><text x='100' y='55' font-family='Arial,sans-serif' font-size='24' fill='%23ffffff' text-anchor='middle' dominant-baseline='middle'>MOE</text></svg>",
       type: "Government"
     },
     {
       name: "Kenya Red Cross",
-      logo: "https://via.placeholder.com/200x100/dc2626/ffffff?text=KRC",
+      logo: "data:image/svg+xml;charset=UTF-8,<svg width='200' height='100' xmlns='http://www.w3.org/2000/svg'><rect width='200' height='100' fill='%23dc2626'/><text x='100' y='55' font-family='Arial,sans-serif' font-size='24' fill='%23ffffff' text-anchor='middle' dominant-baseline='middle'>KRC</text></svg>",
       type: "NGO"
     },
     {
       name: "World Vision",
-      logo: "https://via.placeholder.com/200x100/059669/ffffff?text=WV",
+      logo: "data:image/svg+xml;charset=UTF-8,<svg width='200' height='100' xmlns='http://www.w3.org/2000/svg'><rect width='200' height='100' fill='%23059669'/><text x='100' y='55' font-family='Arial,sans-serif' font-size='24' fill='%23ffffff' text-anchor='middle' dominant-baseline='middle'>WV</text></svg>",
       type: "International"
     },
     {
       name: "Kakamega County",
-      logo: "https://via.placeholder.com/200x100/7c3aed/ffffff?text=KC",
+      logo: "data:image/svg+xml;charset=UTF-8,<svg width='200' height='100' xmlns='http://www.w3.org/2000/svg'><rect width='200' height='100' fill='%237c3aed'/><text x='100' y='55' font-family='Arial,sans-serif' font-size='24' fill='%23ffffff' text-anchor='middle' dominant-baseline='middle'>KC</text></svg>",
       type: "Local Gov"
     },
     {
       name: "Equity Bank",
-      logo: "https://via.placeholder.com/200x100/f59e0b/ffffff?text=EB",
+      logo: "data:image/svg+xml;charset=UTF-8,<svg width='200' height='100' xmlns='http://www.w3.org/2000/svg'><rect width='200' height='100' fill='%23f59e0b'/><text x='100' y='55' font-family='Arial,sans-serif' font-size='24' fill='%23ffffff' text-anchor='middle' dominant-baseline='middle'>EB</text></svg>",
       type: "Corporate"
     },
     {
       name: "UN Women",
-      logo: "https://via.placeholder.com/200x100/ec4899/ffffff?text=UNW",
+      logo: "data:image/svg+xml;charset=UTF-8,<svg width='200' height='100' xmlns='http://www.w3.org/2000/svg'><rect width='200' height='100' fill='%23ec4899'/><text x='100' y='55' font-family='Arial,sans-serif' font-size='24' fill='%23ffffff' text-anchor='middle' dominant-baseline='middle'>UNW</text></svg>",
       type: "UN Agency"
     }
   ];
