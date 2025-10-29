@@ -5,6 +5,7 @@ import {
   RouterProvider,
 } from 'react-router-dom'
 import { ThemeProvider } from './context/ThemeContext'
+import ErrorBoundary from './components/ErrorBoundary'
 import 'uno.css'
 import App from './App.jsx'
 
@@ -13,7 +14,11 @@ const router = createBrowserRouter(
   [
     {
       path: "/*", // catch-all route for your app
-      element: <App />,
+      element: (
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
+      ),
     },
   ],
   {
