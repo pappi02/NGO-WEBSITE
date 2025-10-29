@@ -19,7 +19,7 @@ const FeaturedPrograms = () => {
       color: "from-blue-500 to-blue-600",
       bgColor: "from-blue-50 to-blue-100",
       darkBgColor: "from-blue-900/20 to-blue-800/20",
-      stats: "2,500+ Children",
+      stats: "200+ Children",
       link: "/projects"
     },
     {
@@ -31,7 +31,7 @@ const FeaturedPrograms = () => {
       color: "from-green-500 to-green-600",
       bgColor: "from-green-50 to-green-100",
       darkBgColor: "from-green-900/20 to-green-800/20",
-      stats: "1,200+ Women",
+      stats: "100+ Women",
       link: "/projects"
     },
     {
@@ -43,7 +43,7 @@ const FeaturedPrograms = () => {
       color: "from-red-500 to-red-600",
       bgColor: "from-red-50 to-red-100",
       darkBgColor: "from-red-900/20 to-red-800/20",
-      stats: "5,000+ Patients",
+      stats: "500+ Patients",
       link: "/projects"
     },
     {
@@ -55,7 +55,7 @@ const FeaturedPrograms = () => {
       color: "from-yellow-500 to-yellow-600",
       bgColor: "from-yellow-50 to-yellow-100",
       darkBgColor: "from-yellow-900/20 to-yellow-800/20",
-      stats: "500+ Children",
+      stats: "25+ Children",
       link: "/projects"
     }
   ];
