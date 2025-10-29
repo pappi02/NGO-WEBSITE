@@ -9,6 +9,7 @@ import Testimonials from '../components/Testimonials';
 import GetInvolved from '../components/GetInvolved';
 import Footer from '../components/Footer';
 import LoadingSpinner from '../components/LoadingSpinner';
+import Navbar from '../components/Navbar';
 
 // Lazy load heavy components
 const TrustIndicators = lazy(() => import('../components/TrustIndicators'));
@@ -23,7 +24,7 @@ const HomePage = () => {
         <meta name="keywords" content="NGO, charity, education, healthcare, women empowerment, child welfare, poverty relief, Kenya" />
         <link rel="canonical" href="https://marynyangwesofoundation.org/" />
       </Helmet>
-
+      <Navbar />
       <Hero />
       <About />
       <FeaturedPrograms />
