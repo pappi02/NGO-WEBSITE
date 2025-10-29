@@ -4,6 +4,8 @@ import { HelmetProvider } from 'react-helmet-async';
 import Navbar from './components/Navbar';
 import SEOHelmet from './components/SEOHelmet';
 import ScrollToTop from './components/ScrollToTop';
+import ProtectedRoute from './components/ProtectedRoute';
+import ServiceWorker from './components/ServiceWorker';
 import HomePage from './pages/HomePage';
 import AboutPage from './pages/AboutPage';
 import ProjectsPage from './pages/ProjectsPage';
@@ -31,6 +33,7 @@ function App() {
   return (
     <HelmetProvider>
   <AppContent />
+  <ServiceWorker />
   <SpeedInsights />
     </HelmetProvider>
   );
@@ -65,7 +68,11 @@ function AppContent() {
           <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
           <Route path="/terms-of-service" element={<TermsOfServicePage />} />
           <Route path="/cookie-policy" element={<CookiePolicyPage />} />
-          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin" element={
+            <ProtectedRoute>
+              <AdminPage />
+            </ProtectedRoute>
+          } />
         </Routes>
       </main>
       <ScrollToTop />

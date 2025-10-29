@@ -4,7 +4,7 @@ const ADMIN_STORAGE_KEY = 'ngo_admins';
 const CURRENT_ADMIN_KEY = 'current_admin';
 
 const defaultAdmin = {
-  username: 'admin',
+  username: 'mnyangweso_admin',
   password: 'REMOVED',
   role: 'super_admin'
 };

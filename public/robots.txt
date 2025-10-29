@@ -1,0 +1,27 @@
+User-agent: *
+Allow: /
+
+# Block access to admin areas
+Disallow: /admin
+
+# Block access to sensitive data
+Disallow: /api/
+Disallow: /_next/
+Disallow: /.env
+
+# Allow access to CSS, JS, and images
+Allow: *.css
+Allow: *.js
+Allow: *.png
+Allow: *.jpg
+Allow: *.jpeg
+Allow: *.gif
+Allow: *.svg
+Allow: *.ico
+Allow: *.webp
+
+# Crawl delay
+Crawl-delay: 1
+
+# Sitemap
+Sitemap: https://marynyangwesofoundation.org/sitemap.xml
