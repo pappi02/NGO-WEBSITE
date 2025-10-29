@@ -9,6 +9,10 @@ import AboutPage from './pages/AboutPage';
 import ProjectsPage from './pages/ProjectsPage';
 import ProjectDetailPage from './pages/ProjectDetailPage';
 import ImpactPage from './pages/ImpactPage';
+import WelfareImpactPage from './pages/WelfareImpactPage';
+import EducationImpactPage from './pages/EducationImpactPage';
+import CommunityImpactPage from './pages/CommunityImpactPage';
+import EmpowermentImpactPage from './pages/EmpowermentImpactPage';
 import GetInvolvedPage from './pages/GetInvolvedPage';
 import ContactPage from './pages/ContactPage';
 import DonatePage from './pages/DonatePage';
@@ -47,6 +51,10 @@ function AppContent() {
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/projects/:id" element={<ProjectDetailPage />} />
           <Route path="/impact" element={<ImpactPage />} />
+          <Route path="/impact/welfare" element={<WelfareImpactPage />} />
+          <Route path="/impact/education" element={<EducationImpactPage />} />
+          <Route path="/impact/community" element={<CommunityImpactPage />} />
+          <Route path="/impact/empowerment" element={<EmpowermentImpactPage />} />
           <Route path="/get-involved" element={<GetInvolvedPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/donate" element={<DonatePage />} />
