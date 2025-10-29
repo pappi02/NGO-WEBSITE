@@ -346,29 +346,29 @@ const About = () => {
             <div className="group bg-white dark:bg-gray-900 p-8 md:p-10 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300">
               <div className="flex items-center mb-6">
                 <div className="w-14 h-14 bg-green-500 rounded-2xl flex items-center justify-center mr-4 group-hover:scale-110 transition-transform duration-300">
-                  <Scale className="w-7 h-7 text-white" />
+                  <GraduationCap className="w-7 h-7 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">Legal Aid Program</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Justice & Rights</p>
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">Nursery School Program</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Early Childhood Education</p>
                 </div>
               </div>
               <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-6">
-                Providing legal support and advocacy for victims of injustice, ensuring
-                access to justice and protection of human rights through comprehensive legal aid.
+                The organization has opened a nursery school specifically for children from poor backgrounds and orphans,
+                providing comprehensive early childhood education, nutritious meals, healthcare support, and a safe learning environment.
               </p>
               <div className="space-y-3">
                 <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
                   <div className="w-2 h-2 bg-primary rounded-full mr-3"></div>
-                  Free legal representation
+                  Qualified teachers and educational materials
                 </div>
                 <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
                   <div className="w-2 h-2 bg-secondary rounded-full mr-3"></div>
-                  Court accompaniment services
+                  Nutritious meals and healthcare support
                 </div>
                 <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
                   <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
-                  Legal awareness education
+                  Safe playground facilities and transportation
                 </div>
               </div>
             </div>

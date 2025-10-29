@@ -7,7 +7,7 @@ const AboutPage = () => {
   return (
     <>
       <About />
-      <PartnersSection />
+      {/* <PartnersSection /> */}
       <OurTeam />
     </>
   );
