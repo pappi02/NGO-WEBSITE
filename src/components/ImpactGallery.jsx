@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Camera,
   X,
@@ -18,20 +19,26 @@ import {
 } from 'lucide-react';
 
 // Import local NGO images
-import classroomChildren from '../assets/images/classroom children.webp';
-import classroomWindow from '../assets/images/classroomwindow.webp';
-import familyChildren from '../assets/images/family children.jpg';
-import volunteersPlanting from '../assets/images/group-happy-african-volunteers-planting-tree-park-africa-volunteering-charity-people-ecology-concept.jpg';
-import handsIn from '../assets/images/hands in.webp';
-import healthCareKid from '../assets/images/helth care kid.jpg';
-import healthcare1 from '../assets/images/helthcare1.jpg';
-import kidCarried from '../assets/images/kid carried.jpg';
-import loveHands from '../assets/images/love hands.jpg';
-import uniformChildren from '../assets/images/uniform children.jpg';
-import vaccine from '../assets/images/vaccine.jpg';
-import womenEmpowerment from '../assets/images/women empowerment.jpeg';
+import feeding1 from '../assets/images/feeding1.jpg';
+import feeding2 from '../assets/images/feeding2.jpg';
+import feeding3 from '../assets/images/feeding3.jpg';
+import lunch1 from '../assets/images/lunch1.jpg';
+import lunch2 from '../assets/images/lunch2.jpg';
+import lunch3 from '../assets/images/lunch3.jpg';
+import uniformed1 from '../assets/images/uniformed1.jpg';
+import uniformed2 from '../assets/images/uniformed2.jpg';
+import uniformed3 from '../assets/images/uniformed3.jpg';
+import uniformed4 from '../assets/images/uniformed4.jpg';
+import sitting1 from '../assets/images/sitting1.jpg';
+import women1 from '../assets/images/women1.jpg';
+import women2 from '../assets/images/women2.jpg';
+import womenchild1 from '../assets/images/womenchild1.jpg';
+import womenchild2 from '../assets/images/womenchild2.jpg';
+import womenchild3 from '../assets/images/womenchild3.jpg';
+import womenchil4 from '../assets/images/womenchil4.jpg';
 
 const ImpactGallery = () => {
+  const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState('All');
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
@@ -40,83 +47,139 @@ const ImpactGallery = () => {
   const impactPhotos = [
     {
       id: 1,
-      src: classroomChildren,
-      alt: 'Children learning in classroom',
-      category: 'Education',
-      title: 'Quality Education',
-      description: 'Providing access to quality education for vulnerable children'
+      src: feeding1,
+      alt: 'Feeding program for children',
+      category: 'Welfare',
+      title: 'Feeding Program',
+      description: 'Providing nutritious meals to vulnerable children'
     },
     {
       id: 2,
-      src: healthCareKid,
-      alt: 'Medical checkup for child',
-      category: 'Healthcare',
-      title: 'Healthcare Services',
-      description: 'Delivering essential healthcare services to communities'
+      src: feeding2,
+      alt: 'Feeding program for children',
+      category: 'Welfare',
+      title: 'Feeding Program',
+      description: 'Providing nutritious meals to vulnerable children'
     },
     {
       id: 3,
-      src: womenEmpowerment,
-      alt: 'Women empowerment workshop',
-      category: 'Empowerment',
-      title: 'Women Empowerment',
-      description: 'Empowering women through skills training and support'
+      src: feeding3,
+      alt: 'Feeding program for children',
+      category: 'Welfare',
+      title: 'Feeding Program',
+      description: 'Providing nutritious meals to vulnerable children'
     },
     {
       id: 4,
-      src: volunteersPlanting,
-      alt: 'Community volunteers planting trees',
-      category: 'Community',
-      title: 'Community Development',
-      description: 'Building stronger communities through collaboration'
+      src: lunch1,
+      alt: 'School lunch program',
+      category: 'Welfare',
+      title: 'School Lunch Program',
+      description: 'Ensuring children receive proper nutrition at school'
     },
     {
       id: 5,
-      src: classroomWindow,
-      alt: 'School classroom window',
-      category: 'Infrastructure',
-      title: 'School Infrastructure',
-      description: 'Building and renovating educational facilities'
+      src: lunch2,
+      alt: 'School lunch program',
+      category: 'Welfare',
+      title: 'School Lunch Program',
+      description: 'Ensuring children receive proper nutrition at school'
     },
     {
       id: 6,
-      src: familyChildren,
-      alt: 'Family with children receiving support',
+      src: lunch3,
+      alt: 'School lunch program',
       category: 'Welfare',
-      title: 'Food Security',
-      description: 'Ensuring food security for vulnerable families'
+      title: 'School Lunch Program',
+      description: 'Ensuring children receive proper nutrition at school'
     },
     {
       id: 7,
-      src: loveHands,
-      alt: 'Hands in support gesture',
-      category: 'Legal Aid',
-      title: 'Legal Support',
-      description: 'Providing legal aid for gender-based violence cases'
+      src: uniformed1,
+      alt: 'Children in school uniforms',
+      category: 'Education',
+      title: 'School Uniform Support',
+      description: 'Providing uniforms to ensure children can attend school'
     },
     {
       id: 8,
-      src: kidCarried,
-      alt: 'Child being carried for care',
-      category: 'Housing',
-      title: 'Safe Housing',
-      description: 'Building temporary homes for GBV victims'
+      src: uniformed2,
+      alt: 'Children in school uniforms',
+      category: 'Education',
+      title: 'School Uniform Support',
+      description: 'Providing uniforms to ensure children can attend school'
     },
     {
       id: 9,
-      src: uniformChildren,
+      src: uniformed3,
       alt: 'Children in school uniforms',
-      category: 'Youth',
-      title: 'Youth Development',
-      description: 'Training and mentoring young people'
+      category: 'Education',
+      title: 'School Uniform Support',
+      description: 'Providing uniforms to ensure children can attend school'
     },
     {
       id: 10,
-      src: vaccine,
-      alt: 'Vaccination program',
-      category: 'Emergency',
-      title: 'Emergency Response',
-      description: 'Rapid response to community emergencies'
+      src: uniformed4,
+      alt: 'Children in school uniforms',
+      category: 'Education',
+      title: 'School Uniform Support',
+      description: 'Providing uniforms to ensure children can attend school'
+    },
+    {
+      id: 11,
+      src: sitting1,
+      alt: 'Community gathering',
+      category: 'Community',
+      title: 'Community Engagement',
+      description: 'Bringing communities together for support and development'
+    },
+    {
+      id: 12,
+      src: women1,
+      alt: 'Women empowerment program',
+      category: 'Empowerment',
+      title: 'Women Empowerment',
+      description: 'Empowering women through education and skills training'
+    },
+    {
+      id: 13,
+      src: women2,
+      alt: 'Women empowerment program',
+      category: 'Empowerment',
+      title: 'Women Empowerment',
+      description: 'Empowering women through education and skills training'
+    },
+    {
+      id: 14,
+      src: womenchild1,
+      alt: 'Women and children support program',
+      category: 'Empowerment',
+      title: 'Women & Children Support',
+      description: 'Supporting women and their children in vulnerable situations'
+    },
+    {
+      id: 15,
+      src: womenchild2,
+      alt: 'Women and children support program',
+      category: 'Empowerment',
+      title: 'Women & Children Support',
+      description: 'Supporting women and their children in vulnerable situations'
+    },
+    {
+      id: 16,
+      src: womenchild3,
+      alt: 'Women and children support program',
+      category: 'Empowerment',
+      title: 'Women & Children Support',
+      description: 'Supporting women and their children in vulnerable situations'
+    },
+    {
+      id: 17,
+      src: womenchil4,
+      alt: 'Women and children support program',
+      category: 'Empowerment',
+      title: 'Women & Children Support',
+      description: 'Supporting women and their children in vulnerable situations'
     }
   ];
 
@@ -371,11 +434,23 @@ const ImpactGallery = () => {
                   {selectedPhoto.description}
                 </p>
                 <div className="flex gap-4">
-                  <button className="flex-1 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 hover:scale-105">
+                  <button
+                    onClick={() => navigate(`/impact/${selectedPhoto.category.toLowerCase()}`)}
+                    className="flex-1 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 hover:scale-105"
+                  >
                     <ExternalLink className="w-5 h-5" />
                     Learn More
                   </button>
-                  <button className="px-6 py-3 border-2 border-primary text-primary hover:bg-primary hover:text-white rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 hover:scale-105">
+                  <button
+                    onClick={() => {
+                      const url = window.location.origin + `/impact/${selectedPhoto.category.toLowerCase()}`;
+                      navigator.clipboard.writeText(url).then(() => {
+                        // Could add a toast notification here
+                        alert('Link copied to clipboard!');
+                      });
+                    }}
+                    className="px-6 py-3 border-2 border-primary text-primary hover:bg-primary hover:text-white rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 hover:scale-105"
+                  >
                     <Share2 className="w-5 h-5" />
                     Share
                   </button>

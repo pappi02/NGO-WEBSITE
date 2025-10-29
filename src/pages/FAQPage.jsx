@@ -74,7 +74,7 @@ const FAQPage = () => {
       questions: [
         {
           question: 'Where do you work?',
-          answer: 'We operate in 15 countries across Africa, Asia, and Latin America. Visit our Projects page to see specific locations and current initiatives.'
+          answer: 'We operate in 5 counties across western Kenya. Visit our Projects page to see specific locations and current initiatives.'
         },
         {
           question: 'How do you measure impact?',

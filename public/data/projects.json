@@ -1,14 +1,14 @@
 [
   {
     "id": 1,
-    "title": "Girls Education Initiative",
-    "description": "Providing scholarships, school supplies, and mentorship programs for vulnerable girls in rural Kenya to ensure they complete their education.",
+    "title": "Children Education Initiative",
+    "description": "This initiative provides comprehensive early childhood education, nutritious meals, healthcare support, and a safe learning environment. The program includes qualified teachers, educational materials and playground facilities.",
     "progress": 22.75,
     "goal": 500000,
     "raised": 113750,
     "image": "/images/project-1.jpg",
     "category": "Education",
-    "impact": "150+ girls supported with education access",
+    "impact": "200+ children ",
     "volunteers": 15,
     "status": "ongoing"
   },
