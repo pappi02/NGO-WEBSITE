@@ -1,7 +1,7 @@
-# TODO: Fix Development Errors
+# TODO: Fix S3 Deployment Issues for React/Vite App
 
 ## Tasks
-- [x] Fix React Router v7 startTransition warning by properly implementing createBrowserRouter
-- [x] Update manifest.json icon paths to correct locations
-- [x] Fix Google Maps embed URL in Contact.jsx
-- [x] Disable Vercel Speed Insights debug mode
+- [x] Add npm install step to GitHub Actions workflow
+- [x] Add npm run build step to GitHub Actions workflow
+- [x] Update aws s3 sync to target dist/ folder instead of root
+- [x] Add --guess-mime-type flag to aws s3 sync command for correct MIME types
