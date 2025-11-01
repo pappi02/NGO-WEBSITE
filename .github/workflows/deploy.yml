@@ -28,4 +28,4 @@ jobs:
 
       - name: Sync website files to S3
         run: |
-          aws s3 sync dist s3://${{ secrets.S3_BUCKET }} --delete --guess-mime-type
+          aws s3 sync dist s3://${{ secrets.S3_BUCKET }} --delete
