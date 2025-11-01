@@ -54,7 +54,7 @@ const TrustIndicators = () => {
           ))}
         </div>
 
-        <div className="text-center">
+       {/* <div className="text-center">
           <h3 className="text-2xl font-semibold mb-8 text-gray-900 dark:text-white">
             Our Partners
           </h3>
@@ -69,7 +69,7 @@ const TrustIndicators = () => {
               />
             ))}
           </div>
-        </div>
+        </div>*/}
       </div>
     </section>
   );

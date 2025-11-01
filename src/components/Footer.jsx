@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import { Facebook, Twitter, Instagram, Linkedin, MessageCircle } from "lucide-react";
 
 const Footer = () => {
   const [email, setEmail] = useState("");
@@ -60,6 +61,10 @@ const Footer = () => {
               <div className="flex items-center space-x-2 text-xs text-gray-600">
                 <i className="i-fa6-solid-map-marker-alt text-secondary"></i>
                 <span>P.O. BOX 189-50406, Kenya</span>
+              </div>
+              <div className="flex items-center space-x-2 text-xs text-gray-600">
+                <i className="i-fa6-solid-map-marker-alt text-secondary"></i>
+                <span>Ilungu Shopping Centre, Ebukwelo, Vihiga County, Kenya Along Stendikisa–Khumusalaba Road</span>
               </div>
               <div className="flex items-center space-x-2 text-xs text-gray-600">
                 <i className="i-fa6-solid-phone text-primary"></i>
@@ -159,20 +164,21 @@ const Footer = () => {
             {/* Social Links */}
             <div className="flex gap-2 mt-3">
               {[
-                { href: "#", src: "/images/facebook-logo.webp", alt: "Facebook", color: "hover:text-blue-400" },
-                { href: "#", src: "/images/Twitter.jpg", alt: "Twitter", color: "hover:text-sky-400" },
-                { href: "#", src: "/images/instagram-logo.jfif", alt: "Instagram", color: "hover:text-pink-400" },
-                { href: "#", src: "/images/LinkedIn.png", alt: "LinkedIn", color: "hover:text-blue-500" },
-                { href: "https://wa.me/254722383923", src: "/images/whatsapp.jfif", alt: "WhatsApp", color: "hover:text-green-400" },
-              ].map((s, i) => (
+                { href: "#", Icon: Facebook, label: "Facebook", bg: "from-blue-600 to-blue-700" },
+                { href: "#", Icon: Twitter, label: "Twitter", bg: "from-sky-500 to-sky-600" },
+                { href: "#", Icon: Instagram, label: "Instagram", bg: "from-pink-500 to-pink-600" },
+                { href: "#", Icon: Linkedin, label: "LinkedIn", bg: "from-blue-700 to-blue-800" },
+                { href: "https://wa.me/254722383923", Icon: MessageCircle, label: "WhatsApp", bg: "from-green-500 to-green-600" },
+              ].map(({ href, Icon, label, bg }, i) => (
                 <a
                   key={i}
-                  href={s.href}
-                  className={`bg-transparent border-2 border-gray-200 hover:border-primary transition-all duration-300 hover:scale-125 shadow-lg hover:shadow-xl rounded-lg ${s.color}`}
-                  target={s.href.startsWith("http") ? "_blank" : "_self"}
-                  rel={s.href.startsWith("http") ? "noopener noreferrer" : undefined}
+                  href={href}
+                  className={`w-10 h-10 bg-gradient-to-br ${bg} rounded-lg flex items-center justify-center text-white hover:scale-110 transition-transform duration-200`}
+                  target={href.startsWith("http") ? "_blank" : "_self"}
+                  rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
+                  aria-label={label}
                 >
-                  <img src={s.src} alt={s.alt} className="h-10 w-10 object-cover" />
+                  <Icon size={20} />
                 </a>
               ))}
             </div>

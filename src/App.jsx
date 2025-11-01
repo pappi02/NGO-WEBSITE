@@ -32,9 +32,9 @@ import { SpeedInsights } from "@vercel/speed-insights/react";
 function App() {
   return (
     <HelmetProvider>
-  <AppContent />
-  <ServiceWorker />
-  <SpeedInsights />
+      <AppContent />
+      <ServiceWorker />
+      <SpeedInsights debug={false} />
     </HelmetProvider>
   );
 }

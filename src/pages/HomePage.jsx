@@ -3,9 +3,9 @@ import { Helmet } from 'react-helmet-async';
 import Hero from '../components/Hero';
 import About from '../components/About';
 import FeaturedPrograms from '../components/FeaturedPrograms';
-import ImpactGallery from '../components/ImpactGallery';
+//import ImpactGallery from '../components/ImpactGallery';
 import LatestNews from '../components/LatestNews';
-import Testimonials from '../components/Testimonials';
+//import Testimonials from '../components/Testimonials';
 import GetInvolved from '../components/GetInvolved';
 import Footer from '../components/Footer';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -13,7 +13,7 @@ import Navbar from '../components/Navbar';
 
 // Lazy load heavy components
 const TrustIndicators = lazy(() => import('../components/TrustIndicators'));
-const UrgentCallToAction = lazy(() => import('../components/UrgentCallToAction'));
+//const UrgentCallToAction = lazy(() => import('../components/UrgentCallToAction'));
 
 const HomePage = () => {
   return (
@@ -28,19 +28,19 @@ const HomePage = () => {
       <Hero />
       <About />
       <FeaturedPrograms />
-      <ImpactGallery />
+      
       <LatestNews />
 
       <Suspense fallback={<LoadingSpinner />}>
         <TrustIndicators />
       </Suspense>
 
-      <Testimonials />
+      
       <GetInvolved />
 
-      <Suspense fallback={<LoadingSpinner />}>
+      {/*<Suspense fallback={<LoadingSpinner />}>
         <UrgentCallToAction />
-      </Suspense>
+      </Suspense> */}
 
       <Footer />
     </>

@@ -269,14 +269,15 @@ const Contact = () => {
               </div>
               <div className="aspect-video rounded-lg overflow-hidden">
                 <iframe
-                  src="https://maps.google.com/maps?q=Emihaya+Centre+Kenya&output=embed"
+                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3989.8097464321663!2d34.64593957411717!3d0.11878199988005265!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1780052e99ad68f1%3A0x2b2f8e58cb73fbda!2sIlungu%20Shopping%20centre!5e0!3m2!1sen!2ske!4v1761993129836!5m2!1sen!2ske"
                   width="100%"
                   height="100%"
                   style={{ border: 0 }}
                   allowFullScreen=""
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
-                  title="Emuhaya Centre Location"
+                  title="Mary Nyangweso Foundation Location"
+                  sandbox="allow-scripts allow-same-origin allow-presentation"
                 ></iframe>
               </div>
               
@@ -295,7 +296,8 @@ const Contact = () => {
                   </div>
                   <div>
                     <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Address</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">P.O. BOX 189-50406<br />Kenya</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">P.O. BOX 189-50406, Kenya</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">Ilungu Shopping Centre, Ebukwelo, Vihiga County, Kenya<br />Along Stendikisa–Khumusalaba Road</p>
                   </div>
                 </div>
 
@@ -368,28 +370,28 @@ const Contact = () => {
                   className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-lg flex items-center justify-center text-white hover:scale-110 transition-transform duration-200"
                   aria-label="Facebook"
                 >
-                  <Facebook size={16} />
+                  <Facebook size={20} />
                 </a>
                 <a
                   href="#"
                   className="w-10 h-10 bg-gradient-to-br from-sky-500 to-sky-600 rounded-lg flex items-center justify-center text-white hover:scale-110 transition-transform duration-200"
                   aria-label="Twitter"
                 >
-                  <Twitter size={16} />
+                  <Twitter size={20} />
                 </a>
                 <a
                   href="#"
                   className="w-10 h-10 bg-gradient-to-br from-pink-500 to-pink-600 rounded-lg flex items-center justify-center text-white hover:scale-110 transition-transform duration-200"
                   aria-label="Instagram"
                 >
-                  <Instagram size={16} />
+                  <Instagram size={20} />
                 </a>
                 <a
                   href="#"
                   className="w-10 h-10 bg-gradient-to-br from-blue-700 to-blue-800 rounded-lg flex items-center justify-center text-white hover:scale-110 transition-transform duration-200"
                   aria-label="LinkedIn"
                 >
-                  <Linkedin size={16} />
+                  <Linkedin size={20} />
                 </a>
               </div>
             </div>
