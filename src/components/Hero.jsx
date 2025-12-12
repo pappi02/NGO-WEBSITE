@@ -106,8 +106,8 @@ const Hero = () => {
               className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-6"
             >
               {[
-                { value: "310", label: "Children Educated", icon: GraduationCap, color: "text-blue-600" },
-                { value: "137", label: "Families Supported", icon: Users, color: "text-green-600" },
+                { value: "48", label: "Children Educated", icon: GraduationCap, color: "text-blue-600" },
+                { value: "5", label: "Families Supported", icon: Users, color: "text-green-600" },
                 { value: "34", label: "Villages Reached", icon: MapPin, color: "text-purple-600" },
                 { value: "15", label: "Projects Completed", icon: CheckCircle, color: "text-orange-600" },
               ].map((stat, i) => (
