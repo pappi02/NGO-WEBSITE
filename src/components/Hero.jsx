@@ -73,7 +73,7 @@ const Hero = () => {
               className="max-w-full h-96 object-cover rounded-2xl shadow-2xl border border-gray-200"
             />
             <p className="mt-4 text-gray-700 font-medium text-center md:text-left">
-              Director – Prof. Mary Nyangweso, Peel Distinguished Chair in Religious Studies
+              Founder – Prof. Mary Nyangweso, Peel Distinguished Chair in Religious Studies
             </p>
           </div>
 
