@@ -104,7 +104,7 @@ const PasswordChangeModal = ({ isExpired, onClose, onSubmit, validatePassword })
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-95% px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="Enter current password"
                 disabled={isLoading}
               />
@@ -119,7 +119,7 @@ const PasswordChangeModal = ({ isExpired, onClose, onSubmit, validatePassword })
               type="password"
               value={newPassword}
               onChange={(e) => handlePasswordChange(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-95% px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               placeholder="Enter new password"
               disabled={isLoading}
             />
@@ -130,7 +130,7 @@ const PasswordChangeModal = ({ isExpired, onClose, onSubmit, validatePassword })
                   <span>Password Strength:</span>
                   <span className="font-medium">{passwordStrength.score}/100</span>
                 </div>
-                <div className="w-full bg-gray-200 rounded-full h-2">
+                <div className="w-95% bg-gray-200 rounded-full h-2">
                   <div 
                     className={`h-2 rounded-full ${getStrengthColor(passwordStrength.score)}`}
                     style={{ width: `${Math.min(passwordStrength.score, 100)}%` }}
@@ -155,7 +155,7 @@ const PasswordChangeModal = ({ isExpired, onClose, onSubmit, validatePassword })
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-95% px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               placeholder="Confirm new password"
               disabled={isLoading}
             />

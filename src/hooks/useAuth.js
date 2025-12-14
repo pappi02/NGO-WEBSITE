@@ -1,27 +1,56 @@
 import { useState, useEffect } from 'react';
 
-// PRODUCTION SECURITY CONFIGURATION
-const PRODUCTION_CONFIG = {
-  // Use environment variable or fallback - CHANGE IN PRODUCTION!
-  SECRET_SALT: process.env.REACT_APP_AUTH_SALT || 'ngo-production-' + new Date().getFullYear() + '-change-this-completely-' + Math.random().toString(36).substr(2),
+// HARDCODED CONFIGURATION - Works everywhere
+const getAuthConfig = () => {
+  // Always use these hardcoded values for initial admin
+  const HARDCODED_USERNAME = 'admin';
+  const HARDCODED_PASSWORD = 'REMOVED';
+  const HARDCODED_SALT = 'ngo-universal-salt-2024-do-not-change';
   
-  // Security settings
-  SESSION_TIMEOUT: 2 * 60 * 60 * 1000, // 2 hours
-  MAX_LOGIN_ATTEMPTS: 5,
-  LOCKOUT_TIME: 30 * 60 * 1000, // 30 minutes
+  // Still check if we're in production for other settings
+  const isProduction = import.meta.env.PROD;
   
-  // Storage keys with versioning
-  ADMIN_STORAGE_KEY: 'ngo_admins_v4_prod_' + (process.env.REACT_APP_ENV || 'prod'),
-  CURRENT_ADMIN_KEY: 'current_admin_v4_prod_' + (process.env.REACT_APP_ENV || 'prod'),
-  LOGIN_ATTEMPTS_KEY: 'login_attempts_v3',
+  console.log('🔧 Auth System Initialized:', {
+    mode: isProduction ? 'Production' : 'Development',
+    hardcodedCredentials: true,
+    username: HARDCODED_USERNAME,
+    passwordLength: HARDCODED_PASSWORD.length,
+    environment: import.meta.env.MODE
+  });
   
-  // Password requirements
-  MIN_PASSWORD_LENGTH: 12,
-  REQUIRE_COMPLEXITY: true,
-  
-  // Force password change every 90 days
-  PASSWORD_EXPIRY_DAYS: 90
+  return {
+    // ALWAYS use hardcoded salt - ensures same hash everywhere
+    SECRET_SALT: HARDCODED_SALT,
+    
+    // ALWAYS use hardcoded credentials for initial admin
+    ADMIN_USERNAME: HARDCODED_USERNAME,
+    ADMIN_PASSWORD: HARDCODED_PASSWORD,
+    
+    // Security settings
+    SESSION_TIMEOUT: 2 * 60 * 60 * 1000, // 2 hours
+    MAX_LOGIN_ATTEMPTS: 5,
+    LOCKOUT_TIME: 30 * 60 * 1000, // 30 minutes
+    
+    // Storage keys - add 'hardcoded' to differentiate
+    ADMIN_STORAGE_KEY: 'ngo_admins_v5_hardcoded_' + (isProduction ? 'prod' : 'dev'),
+    CURRENT_ADMIN_KEY: 'current_admin_v5_hardcoded_' + (isProduction ? 'prod' : 'dev'),
+    LOGIN_ATTEMPTS_KEY: 'login_attempts_v4',
+    
+    // Password requirements
+    MIN_PASSWORD_LENGTH: 12,
+    REQUIRE_COMPLEXITY: true,
+    
+    // Force password change every 90 days
+    PASSWORD_EXPIRY_DAYS: 90,
+    
+    // Environment flags
+    IS_PRODUCTION: isProduction,
+    USING_HARDCODED: true
+  };
 };
+
+// Initialize config
+const AUTH_CONFIG = getAuthConfig();
 
 // Simple hash function (no external dependencies)
 const simpleHash = (str) => {
@@ -32,7 +61,7 @@ const simpleHash = (str) => {
     hash = hash & hash; // Convert to 32bit integer
   }
   // Add salt and hash again
-  const salted = hash + PRODUCTION_CONFIG.SECRET_SALT;
+  const salted = hash + AUTH_CONFIG.SECRET_SALT;
   let finalHash = 0;
   for (let i = 0; i < salted.length; i++) {
     finalHash = ((finalHash << 5) - finalHash) + salted.charCodeAt(i);
@@ -51,35 +80,52 @@ const hashPassword = (password) => {
   return hash;
 };
 
-// Generate initial admin with hashed password
+// Generate initial admin with hardcoded credentials
 const getDefaultAdmin = () => {
-  const username = 'admin';
-  const password = 'REMOVED';
+  const { ADMIN_USERNAME, ADMIN_PASSWORD, IS_PRODUCTION } = AUTH_CONFIG;
   
+  console.log('🔐 Creating DEFAULT admin account:', {
+    username: ADMIN_USERNAME,
+    environment: IS_PRODUCTION ? 'Production' : 'Development',
+    warning: 'FIRST LOGIN REQUIRES PASSWORD CHANGE'
+  });
   
-  const hashedPassword = hashPassword(password);
+  const hashedPassword = hashPassword(ADMIN_PASSWORD);
+  
+  // Show warning about hardcoded credentials
+  if (IS_PRODUCTION) {
+    console.warn(`
+      ⚠️ PRODUCTION SECURITY NOTICE ⚠️
+      Using hardcoded default credentials in production.
+      After first login, you MUST change the password!
+      
+      Default credentials:
+      Username: ${ADMIN_USERNAME}
+      Password: ${ADMIN_PASSWORD}
+    `);
+  }
   
   return {
-    username: username,
+    username: ADMIN_USERNAME,
     passwordHash: hashedPassword,
     role: 'super_admin',
     createdAt: new Date().toISOString(),
     lastPasswordChange: new Date().toISOString(),
-    requiresPasswordChange: true,
-    isDefault: true
+    requiresPasswordChange: true, // ALWAYS require password change on first login
+    isDefault: true,
+    isTemporary: false // Not temporary, but requires immediate change
   };
 };
 
 // Password validation
 const validatePasswordStrength = (password) => {
   const errors = [];
-  const config = PRODUCTION_CONFIG;
   
-  if (password.length < config.MIN_PASSWORD_LENGTH) {
-    errors.push(`Password must be at least ${config.MIN_PASSWORD_LENGTH} characters`);
+  if (password.length < AUTH_CONFIG.MIN_PASSWORD_LENGTH) {
+    errors.push(`Password must be at least ${AUTH_CONFIG.MIN_PASSWORD_LENGTH} characters`);
   }
   
-  if (config.REQUIRE_COMPLEXITY) {
+  if (AUTH_CONFIG.REQUIRE_COMPLEXITY) {
     if (!/[A-Z]/.test(password)) errors.push('Must contain uppercase letter');
     if (!/[a-z]/.test(password)) errors.push('Must contain lowercase letter');
     if (!/[0-9]/.test(password)) errors.push('Must contain number');
@@ -93,7 +139,7 @@ const validatePasswordStrength = (password) => {
     }
     
     // Check if password contains username (if available)
-    const currentUser = JSON.parse(localStorage.getItem(PRODUCTION_CONFIG.CURRENT_ADMIN_KEY) || '{}');
+    const currentUser = JSON.parse(localStorage.getItem(AUTH_CONFIG.CURRENT_ADMIN_KEY) || '{}');
     if (currentUser.username && password.toLowerCase().includes(currentUser.username.toLowerCase())) {
       errors.push('Password cannot contain your username');
     }
@@ -103,7 +149,8 @@ const validatePasswordStrength = (password) => {
   const commonPasswords = [
     'password', '123456', 'qwerty', 'admin', 'welcome', 'letmein',
     'monkey', 'password1', 'abc123', 'trustno1', 'dragon', 'baseball',
-    'football', 'master', 'hello', 'secret', 'login', 'passw0rd'
+    'football', 'master', 'hello', 'secret', 'login', 'passw0rd',
+    'REMOVED' // Prevent using the default password
   ];
   
   if (commonPasswords.includes(password.toLowerCase())) {
@@ -115,6 +162,11 @@ const validatePasswordStrength = (password) => {
     errors.push('Password appears to be a simple numeric sequence');
   }
   
+  // Prevent using the hardcoded default password
+  if (password === 'REMOVED') {
+    errors.push('Cannot use the default password');
+  }
+  
   return {
     isValid: errors.length === 0,
     errors,
@@ -124,14 +176,13 @@ const validatePasswordStrength = (password) => {
 
 // Login attempt tracking
 const checkLoginAttempts = (username) => {
-  const key = `${PRODUCTION_CONFIG.LOGIN_ATTEMPTS_KEY}_${username}`;
+  const key = `${AUTH_CONFIG.LOGIN_ATTEMPTS_KEY}_${username}`;
   const attemptsData = localStorage.getItem(key);
-  const config = PRODUCTION_CONFIG;
   
   if (!attemptsData) {
     return { 
       canAttempt: true, 
-      remainingAttempts: config.MAX_LOGIN_ATTEMPTS,
+      remainingAttempts: AUTH_CONFIG.MAX_LOGIN_ATTEMPTS,
       lockoutEnd: null 
     };
   }
@@ -140,17 +191,17 @@ const checkLoginAttempts = (username) => {
   const now = Date.now();
   
   // Reset if lockout period passed
-  if (now - timestamp > config.LOCKOUT_TIME) {
+  if (now - timestamp > AUTH_CONFIG.LOCKOUT_TIME) {
     localStorage.removeItem(key);
     return { 
       canAttempt: true, 
-      remainingAttempts: config.MAX_LOGIN_ATTEMPTS,
+      remainingAttempts: AUTH_CONFIG.MAX_LOGIN_ATTEMPTS,
       lockoutEnd: null 
     };
   }
   
-  if (count >= config.MAX_LOGIN_ATTEMPTS) {
-    const lockoutEnd = new Date(timestamp + config.LOCKOUT_TIME);
+  if (count >= AUTH_CONFIG.MAX_LOGIN_ATTEMPTS) {
+    const lockoutEnd = new Date(timestamp + AUTH_CONFIG.LOCKOUT_TIME);
     return { 
       canAttempt: false, 
       remainingAttempts: 0,
@@ -160,13 +211,13 @@ const checkLoginAttempts = (username) => {
   
   return { 
     canAttempt: true, 
-    remainingAttempts: config.MAX_LOGIN_ATTEMPTS - count,
+    remainingAttempts: AUTH_CONFIG.MAX_LOGIN_ATTEMPTS - count,
     lockoutEnd: null 
   };
 };
 
 const recordFailedAttempt = (username) => {
-  const key = `${PRODUCTION_CONFIG.LOGIN_ATTEMPTS_KEY}_${username}`;
+  const key = `${AUTH_CONFIG.LOGIN_ATTEMPTS_KEY}_${username}`;
   const attemptsData = localStorage.getItem(key);
   const now = Date.now();
   
@@ -184,7 +235,7 @@ const recordFailedAttempt = (username) => {
 };
 
 const clearLoginAttempts = (username) => {
-  const key = `${PRODUCTION_CONFIG.LOGIN_ATTEMPTS_KEY}_${username}`;
+  const key = `${AUTH_CONFIG.LOGIN_ATTEMPTS_KEY}_${username}`;
   localStorage.removeItem(key);
 };
 
@@ -194,7 +245,7 @@ const isPasswordExpired = (lastChangeDate) => {
   
   const lastChange = new Date(lastChangeDate);
   const expiryDate = new Date(lastChange);
-  expiryDate.setDate(expiryDate.getDate() + PRODUCTION_CONFIG.PASSWORD_EXPIRY_DAYS);
+  expiryDate.setDate(expiryDate.getDate() + AUTH_CONFIG.PASSWORD_EXPIRY_DAYS);
   return new Date() > expiryDate;
 };
 
@@ -214,7 +265,7 @@ export const useAuth = () => {
     const updateActivity = () => {
       setLastActivity(Date.now());
       // Update session expiry
-      const expiryTime = Date.now() + PRODUCTION_CONFIG.SESSION_TIMEOUT;
+      const expiryTime = Date.now() + AUTH_CONFIG.SESSION_TIMEOUT;
       localStorage.setItem('session_expiry', expiryTime.toString());
     };
 
@@ -227,7 +278,7 @@ export const useAuth = () => {
       const expiryTime = localStorage.getItem('session_expiry');
       const idleTime = Date.now() - lastActivity;
       
-      if (!expiryTime || Date.now() > parseInt(expiryTime) || idleTime > PRODUCTION_CONFIG.SESSION_TIMEOUT) {
+      if (!expiryTime || Date.now() > parseInt(expiryTime) || idleTime > AUTH_CONFIG.SESSION_TIMEOUT) {
         logout();
       }
     }, 60000);
@@ -244,26 +295,24 @@ export const useAuth = () => {
     const initializeAuth = () => {
       try {
         // Load admins
-        const storedAdmins = localStorage.getItem(PRODUCTION_CONFIG.ADMIN_STORAGE_KEY);
+        const storedAdmins = localStorage.getItem(AUTH_CONFIG.ADMIN_STORAGE_KEY);
         
         if (storedAdmins) {
           const parsedAdmins = JSON.parse(storedAdmins);
           setAdmins(parsedAdmins);
+          console.log('📊 Loaded existing admins:', parsedAdmins.length);
         } else {
           // Initialize with default admin
           const defaultAdmin = getDefaultAdmin();
           setAdmins([defaultAdmin]);
-          localStorage.setItem(PRODUCTION_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify([defaultAdmin]));
+          localStorage.setItem(AUTH_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify([defaultAdmin]));
           
-          // Show credentials warning in development
-          if (process.env.NODE_ENV !== 'production') {
-            console.warn('New admin account created with default credentials');
-          }
+          console.log('✅ Created new default admin account');
         }
 
         // Check session
         const sessionExpiry = localStorage.getItem('session_expiry');
-        const storedUser = localStorage.getItem(PRODUCTION_CONFIG.CURRENT_ADMIN_KEY);
+        const storedUser = localStorage.getItem(AUTH_CONFIG.CURRENT_ADMIN_KEY);
         
         if (storedUser && sessionExpiry && Date.now() < parseInt(sessionExpiry)) {
           const user = JSON.parse(storedUser);
@@ -274,19 +323,18 @@ export const useAuth = () => {
             setCurrentUser(user);
             setIsAuthenticated(true);
             setLastActivity(Date.now());
+            console.log('🔓 Auto-login successful for:', user.username);
           } else {
             // Session invalid or password expired
-            localStorage.removeItem(PRODUCTION_CONFIG.CURRENT_ADMIN_KEY);
+            localStorage.removeItem(AUTH_CONFIG.CURRENT_ADMIN_KEY);
             localStorage.removeItem('session_expiry');
-            if (adminRecord?.isTemporary) {
-              console.warn('Temporary credentials expired. Please set environment variables.');
-            }
+            console.log('🔐 Session expired or password needs change');
           }
         }
       } catch (error) {
         console.error('Auth initialization error:', error);
         // Reset on error
-        localStorage.removeItem(PRODUCTION_CONFIG.CURRENT_ADMIN_KEY);
+        localStorage.removeItem(AUTH_CONFIG.CURRENT_ADMIN_KEY);
         localStorage.removeItem('session_expiry');
       } finally {
         setLoading(false);
@@ -297,6 +345,8 @@ export const useAuth = () => {
   }, []);
 
   const login = (username, password) => {
+    console.log('🔑 Login attempt for:', username);
+    
     // Security checks
     const attemptCheck = checkLoginAttempts(username);
     if (!attemptCheck.canAttempt) {
@@ -311,6 +361,8 @@ export const useAuth = () => {
     }
 
     const inputHash = hashPassword(password);
+    const isDefaultPassword = (password === 'REMOVED');
+    
     if (admin.passwordHash !== inputHash) {
       recordFailedAttempt(username);
       const { remainingAttempts } = checkLoginAttempts(username);
@@ -325,7 +377,7 @@ export const useAuth = () => {
     
     // Check if password needs changing
     const passwordExpired = isPasswordExpired(admin.lastPasswordChange);
-    const needsPasswordChange = admin.requiresPasswordChange || passwordExpired || admin.isTemporary;
+    const needsPasswordChange = admin.requiresPasswordChange || passwordExpired || isDefaultPassword;
     
     // Create user session without sensitive data
     const userSession = {
@@ -333,7 +385,7 @@ export const useAuth = () => {
       role: admin.role,
       lastLogin: new Date().toISOString(),
       needsPasswordChange,
-      isTemporary: admin.isTemporary
+      isDefaultPassword: isDefaultPassword
     };
 
     setCurrentUser(userSession);
@@ -341,16 +393,16 @@ export const useAuth = () => {
     setLastActivity(Date.now());
     
     // Set session expiry
-    const expiryTime = Date.now() + PRODUCTION_CONFIG.SESSION_TIMEOUT;
-    localStorage.setItem(PRODUCTION_CONFIG.CURRENT_ADMIN_KEY, JSON.stringify(userSession));
+    const expiryTime = Date.now() + AUTH_CONFIG.SESSION_TIMEOUT;
+    localStorage.setItem(AUTH_CONFIG.CURRENT_ADMIN_KEY, JSON.stringify(userSession));
     localStorage.setItem('session_expiry', expiryTime.toString());
 
-    // Show warning if using temporary credentials
-    if (admin.isTemporary && process.env.NODE_ENV === 'production') {
+    // Show warning if using default password
+    if (isDefaultPassword && AUTH_CONFIG.IS_PRODUCTION) {
       console.error(`
-        ⚠️ SECURITY WARNING - TEMPORARY CREDENTIALS ⚠️
-        You are using auto-generated credentials in production!
-        Set REACT_APP_ADMIN_USER and REACT_APP_ADMIN_PASS environment variables.
+        ⚠️ SECURITY WARNING - DEFAULT PASSWORD ⚠️
+        You are using the default hardcoded password in production!
+        You MUST change your password immediately for security.
       `);
     }
 
@@ -358,15 +410,16 @@ export const useAuth = () => {
       success: true,
       needsPasswordChange,
       passwordExpired,
-      isTemporary: admin.isTemporary,
+      isDefaultPassword,
       user: userSession
     };
   };
 
   const logout = () => {
+    console.log('👋 Logging out:', currentUser?.username);
     setCurrentUser(null);
     setIsAuthenticated(false);
-    localStorage.removeItem(PRODUCTION_CONFIG.CURRENT_ADMIN_KEY);
+    localStorage.removeItem(AUTH_CONFIG.CURRENT_ADMIN_KEY);
     localStorage.removeItem('session_expiry');
   };
 
@@ -390,12 +443,14 @@ export const useAuth = () => {
       createdAt: new Date().toISOString(),
       lastPasswordChange: new Date().toISOString(),
       requiresPasswordChange: false,
-      isTemporary: false
+      isDefault: false
     };
 
     const updatedAdmins = [...admins, adminRecord];
     setAdmins(updatedAdmins);
-    localStorage.setItem(PRODUCTION_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify(updatedAdmins));
+    localStorage.setItem(AUTH_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify(updatedAdmins));
+    
+    console.log('✅ Added new admin:', newAdmin.username);
     
     return { success: true, admin: adminRecord };
   };
@@ -422,13 +477,18 @@ export const useAuth = () => {
       throw new Error('New password must be different from current password');
     }
     
+    // Prevent using default password
+    if (newPassword === 'REMOVED') {
+      throw new Error('Cannot use the default password');
+    }
+    
     // Update admin record
     const updatedAdmin = {
       ...admin,
       passwordHash: hashPassword(newPassword),
       lastPasswordChange: new Date().toISOString(),
       requiresPasswordChange: false,
-      isTemporary: false // No longer temporary after password change
+      isDefault: admin.isDefault ? false : admin.isDefault // Remove default flag if it was default
     };
     
     const updatedAdmins = admins.map(a => 
@@ -436,22 +496,24 @@ export const useAuth = () => {
     );
     
     setAdmins(updatedAdmins);
-    localStorage.setItem(PRODUCTION_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify(updatedAdmins));
+    localStorage.setItem(AUTH_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify(updatedAdmins));
     
     // Update session
     const updatedSession = {
       ...currentUser,
       needsPasswordChange: false,
-      isTemporary: false
+      isDefaultPassword: false
     };
     
     setCurrentUser(updatedSession);
-    localStorage.setItem(PRODUCTION_CONFIG.CURRENT_ADMIN_KEY, JSON.stringify(updatedSession));
+    localStorage.setItem(AUTH_CONFIG.CURRENT_ADMIN_KEY, JSON.stringify(updatedSession));
+    
+    console.log('✅ Password updated for:', currentUser.username);
     
     return { success: true };
   };
 
-  // Force password change (for expired or temporary passwords)
+  // Force password change (for default passwords)
   const forcePasswordChange = (newPassword) => {
     if (!currentUser) throw new Error('Not logged in');
     
@@ -460,27 +522,34 @@ export const useAuth = () => {
       throw new Error(`New password is weak: ${validation.errors.join(', ')}`);
     }
     
+    // Prevent using default password
+    if (newPassword === 'REMOVED') {
+      throw new Error('Cannot use the default password');
+    }
+    
     const updatedAdmins = admins.map(admin => 
       admin.username === currentUser.username ? {
         ...admin,
         passwordHash: hashPassword(newPassword),
         lastPasswordChange: new Date().toISOString(),
         requiresPasswordChange: false,
-        isTemporary: false
+        isDefault: false // No longer using default password
       } : admin
     );
     
     setAdmins(updatedAdmins);
-    localStorage.setItem(PRODUCTION_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify(updatedAdmins));
+    localStorage.setItem(AUTH_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify(updatedAdmins));
     
     const updatedSession = { 
       ...currentUser, 
       needsPasswordChange: false,
-      isTemporary: false
+      isDefaultPassword: false
     };
     
     setCurrentUser(updatedSession);
-    localStorage.setItem(PRODUCTION_CONFIG.CURRENT_ADMIN_KEY, JSON.stringify(updatedSession));
+    localStorage.setItem(AUTH_CONFIG.CURRENT_ADMIN_KEY, JSON.stringify(updatedSession));
+    
+    console.log('✅ Forced password change for:', currentUser.username);
     
     return { success: true };
   };
@@ -504,7 +573,9 @@ export const useAuth = () => {
     
     const updatedAdmins = admins.filter(a => a.username !== username);
     setAdmins(updatedAdmins);
-    localStorage.setItem(PRODUCTION_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify(updatedAdmins));
+    localStorage.setItem(AUTH_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify(updatedAdmins));
+    
+    console.log('🗑️ Removed admin:', username);
     
     return { success: true };
   };
@@ -517,7 +588,9 @@ export const useAuth = () => {
       username: a.username, 
       role: a.role, 
       createdAt: a.createdAt,
-      lastPasswordChange: a.lastPasswordChange
+      lastPasswordChange: a.lastPasswordChange,
+      requiresPasswordChange: a.requiresPasswordChange,
+      isDefault: a.isDefault
     })), // Never expose hashes or sensitive data
     loading,
     
@@ -539,11 +612,12 @@ export const useAuth = () => {
     
     // Security info
     securityConfig: {
-      sessionTimeout: PRODUCTION_CONFIG.SESSION_TIMEOUT,
-      maxLoginAttempts: PRODUCTION_CONFIG.MAX_LOGIN_ATTEMPTS,
-      lockoutTime: PRODUCTION_CONFIG.LOCKOUT_TIME,
-      passwordExpiryDays: PRODUCTION_CONFIG.PASSWORD_EXPIRY_DAYS,
-      usingEnvironmentVars: !!(process.env.REACT_APP_ADMIN_USER && process.env.REACT_APP_ADMIN_PASS)
+      sessionTimeout: AUTH_CONFIG.SESSION_TIMEOUT,
+      maxLoginAttempts: AUTH_CONFIG.MAX_LOGIN_ATTEMPTS,
+      lockoutTime: AUTH_CONFIG.LOCKOUT_TIME,
+      passwordExpiryDays: AUTH_CONFIG.PASSWORD_EXPIRY_DAYS,
+      usingHardcoded: AUTH_CONFIG.USING_HARDCODED,
+      environment: AUTH_CONFIG.IS_PRODUCTION ? 'production' : 'development'
     }
   };
 };

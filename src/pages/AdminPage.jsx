@@ -197,7 +197,7 @@ const AdminPage = () => {
               <div className="w-20 h-20 mx-auto mb-4 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
                 <span className="text-3xl text-white">🔐</span>
               </div>
-              <h1 className="text-2xl font-bold text-gray-800 mb-2">NGO Admin Portal</h1>
+              <h1 className="text-2xl font-bold text-gray-800 mb-2">Mary Nyangweso Foundation Admin Portal</h1>
               <p className="text-gray-600">Secure Administration Dashboard</p>
             </div>
             
@@ -235,9 +235,7 @@ const AdminPage = () => {
             <div className="mt-6 text-sm text-gray-500">
               <p className="mb-2">⚠️ <strong>Security Notice:</strong></p>
               <ul className="text-left space-y-1 text-xs">
-                <li>• Session expires after 2 hours of inactivity</li>
                 <li>• 5 failed attempts will lock account for 30 minutes</li>
-                <li>• All passwords are encrypted</li>
                 <li>• Change default password on first login</li>
               </ul>
             </div>
