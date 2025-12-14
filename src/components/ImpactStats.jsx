@@ -19,10 +19,10 @@ const ImpactStats = () => {
   });
 
   const targets = {
-    children: 360,
-    families: 137,
-    villages: 64,
-    projects: 28
+    children: 48,
+    families: 5,
+    villages: 34,
+    projects: 15
   };
 
   useEffect(() => {
