@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AdminDashboard } from '../components/AdminDashboard';
 import { useAuth } from '../hooks/useAuth';
-import { LoginModal } from '../components/LoginModal';
+import LoginModal from '../components/LoginModal';
 import PasswordChangeModal from '../components/PasswordChangeModal';
 
 const AdminPage = () => {

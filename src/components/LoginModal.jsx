@@ -1,5 +1,6 @@
-// Update your existing LoginModal.jsx
-export const LoginModal = ({ onLogin, onClose, error, isLoading }) => {
+import React, { useState } from 'react';  // ← ADD THIS LINE
+
+const LoginModal = ({ onLogin, onClose, error, isLoading }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [localError, setLocalError] = useState('');
@@ -49,7 +50,7 @@ export const LoginModal = ({ onLogin, onClose, error, isLoading }) => {
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-95% px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               placeholder="Enter username"
               disabled={isLoading}
               autoFocus
@@ -64,7 +65,7 @@ export const LoginModal = ({ onLogin, onClose, error, isLoading }) => {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-95% px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
               placeholder="Enter password"
               disabled={isLoading}
             />
@@ -106,9 +107,9 @@ export const LoginModal = ({ onLogin, onClose, error, isLoading }) => {
           <div className="text-xs text-gray-500">
             <p className="font-medium mb-2">⚠️ Security Information:</p>
             <ul className="space-y-1">
-              <li>• Default admin: <code className="bg-gray-100 px-1 rounded">mnyangweso_admin</code></li>
+              
               <li>• Change default password immediately</li>
-              <li>• Session automatically logs out after 2 hours</li>
+              
               <li>• 5 failed attempts lock account for 30 minutes</li>
             </ul>
           </div>
@@ -117,3 +118,5 @@ export const LoginModal = ({ onLogin, onClose, error, isLoading }) => {
     </div>
   );
 };
+
+export default LoginModal;

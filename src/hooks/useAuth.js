@@ -51,94 +51,22 @@ const hashPassword = (password) => {
   return hash;
 };
 
-// GENERATE SECURE RANDOM CREDENTIALS FOR PRODUCTION
-const generateSecureCredentials = () => {
-  // If environment variables are set, use them
-  if (process.env.REACT_APP_ADMIN_USER && process.env.REACT_APP_ADMIN_PASS) {
-    return {
-      username: process.env.REACT_APP_ADMIN_USER,
-      password: process.env.REACT_APP_ADMIN_PASS,
-      source: 'env'
-    };
-  }
-  
-  // Generate random credentials for production
-  const generateRandomString = (length, includeSpecial = false) => {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-    const specialChars = '!@#$%^&*()_+-=[]{}|;:,.<>?';
-    const allChars = includeSpecial ? chars + specialChars : chars;
-    
-    let result = '';
-    for (let i = 0; i < length; i++) {
-      result += allChars.charAt(Math.floor(Math.random() * allChars.length));
-    }
-    return result;
-  };
-
-  const username = 'admin_' + generateRandomString(8);
-  const password = generateRandomString(4, true) + 
-                   generateRandomString(4).toUpperCase() + 
-                   generateRandomString(2) + 
-                   '!@$' + 
-                   generateRandomString(2);
-
-  // Log warning in console (only in development)
-  if (process.env.NODE_ENV !== 'production') {
-    console.warn('⚠️ SECURITY WARNING ⚠️');
-    console.warn('Generated temporary credentials for development:');
-    console.warn(`Username: ${username}`);
-    console.warn(`Password: ${password}`);
-    console.warn('⚠️ For production, set REACT_APP_ADMIN_USER and REACT_APP_ADMIN_PASS environment variables');
-    console.warn('⚠️ Change password immediately after first login');
-  }
-
-  return {
-    username,
-    password,
-    source: 'generated'
-  };
-};
-
 // Generate initial admin with hashed password
 const getDefaultAdmin = () => {
-  // Check if we're in production and warn about default credentials
-  if (process.env.NODE_ENV === 'production' && 
-      (!process.env.REACT_APP_ADMIN_USER || !process.env.REACT_APP_ADMIN_PASS)) {
-    console.error(`
-      🚨 PRODUCTION SECURITY ALERT 🚨
-      ===============================
-      You are using generated default credentials in production!
-      
-      SECURITY RISKS:
-      1. Generated credentials are visible in console
-      2. No environment variable protection
-      3. Vulnerable to brute force attacks
-      
-      IMMEDIATE ACTION REQUIRED:
-      1. Set environment variables in Vercel:
-         REACT_APP_ADMIN_USER=your_secure_username
-         REACT_APP_ADMIN_PASS=YourSecurePass123!@#
-         REACT_APP_AUTH_SALT=your-random-salt-here
-         
-      2. Login and change password immediately
-      3. Remove console logs after deployment
-      
-      Generated temporary credentials (CHANGE THESE):
-    `);
-  }
-
-  const credentials = generateSecureCredentials();
-  const hashedPassword = hashPassword(credentials.password);
+  const username = 'admin';
+  const password = 'REMOVED';
+  
+  
+  const hashedPassword = hashPassword(password);
   
   return {
-    username: credentials.username,
+    username: username,
     passwordHash: hashedPassword,
     role: 'super_admin',
     createdAt: new Date().toISOString(),
     lastPasswordChange: new Date().toISOString(),
-    requiresPasswordChange: true, // FORCE password change on first login
-    isDefault: true,
-    isTemporary: credentials.source === 'generated'
+    requiresPasswordChange: true,
+    isDefault: true
   };
 };
 
