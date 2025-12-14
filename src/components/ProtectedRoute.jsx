@@ -7,7 +7,7 @@ const ProtectedRoute = ({ children }) => {
 
   if (!isAuthenticated) {
     // Redirect to home page or login page if not authenticated
-    return <Navigate to="/" replace />;
+    return <Navigate to="/"  />;
   }
 
   return children;

@@ -1,12 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AdminDashboard } from '../components/AdminDashboard';
 import { useAuth } from '../hooks/useAuth';
 import LoginModal from '../components/LoginModal';
+import PasswordChangeModal from '../components/PasswordChangeModal';
 
 const AdminPage = () => {
-  const { isAuthenticated, currentUser, login, logout } = useAuth();
+  const { 
+    isAuthenticated, 
+    currentUser, 
+    login, 
+    logout,
+    updatePassword,
+    forcePasswordChange,
+    checkLoginAttempts,
+    validatePasswordStrength
+  } = useAuth();
+  
   const [activeTab, setActiveTab] = useState('blogs');
   const [showLogin, setShowLogin] = useState(false);
+  const [loginError, setLoginError] = useState('');
+  const [showPasswordChange, setShowPasswordChange] = useState(false);
+  const [passwordExpired, setPasswordExpired] = useState(false);
+  const [loginAttemptsInfo, setLoginAttemptsInfo] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   const tabs = [
     {
@@ -95,17 +111,80 @@ const AdminPage = () => {
 
   const currentTab = tabs.find(tab => tab.key === activeTab);
 
-  const handleLogin = (username, password) => {
-    const success = login(username, password);
-    if (success) {
-      setShowLogin(false);
+  useEffect(() => {
+    // Check if password needs changing when user is authenticated
+    if (isAuthenticated && currentUser?.needsPasswordChange) {
+      setPasswordExpired(true);
+      setShowPasswordChange(true);
     }
-    return success;
+  }, [isAuthenticated, currentUser]);
+
+  const handleLogin = async (username, password) => {
+    setIsLoading(true);
+    setLoginError('');
+    
+    try {
+      // Check login attempts before trying
+      const attempts = checkLoginAttempts(username);
+      if (attempts && !attempts.canAttempt) {
+        const lockoutTime = new Date(attempts.lockoutEnd).toLocaleTimeString();
+        throw new Error(`Account locked. Try again after ${lockoutTime}`);
+      }
+
+      const result = await login(username, password);
+      
+      if (result.success) {
+        setShowLogin(false);
+        
+        // Check if password needs changing
+        if (result.needsPasswordChange || result.passwordExpired) {
+          setPasswordExpired(result.passwordExpired);
+          setShowPasswordChange(true);
+        }
+        return true;
+      }
+    } catch (error) {
+      setLoginError(error.message);
+      // Update login attempts info
+      setLoginAttemptsInfo(checkLoginAttempts(username));
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handlePasswordChange = async (oldPassword, newPassword) => {
+    try {
+      if (passwordExpired) {
+        // Force password change (no old password required)
+        await forcePasswordChange(newPassword);
+      } else {
+        // Normal password change
+        await updatePassword(oldPassword, newPassword);
+      }
+      
+      setShowPasswordChange(false);
+      setPasswordExpired(false);
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
   };
 
   const handleLogout = () => {
     logout();
     setActiveTab('blogs');
+    setPasswordExpired(false);
+    setShowPasswordChange(false);
+  };
+
+  const handleClosePasswordChange = () => {
+    if (passwordExpired) {
+      // Can't close if password is expired - force logout
+      logout();
+    } else {
+      setShowPasswordChange(false);
+    }
   };
 
   // Show login modal if not authenticated
@@ -114,57 +193,175 @@ const AdminPage = () => {
       <div className="font-['Inter'] bg-gray-50 min-h-screen p-4 text-gray-700">
         <div className="max-w-md mx-auto mt-20">
           <div className="bg-white rounded-xl p-8 shadow-xl text-center">
-            <h1 className="text-2xl font-bold text-gray-800 mb-4">NGO Admin Portal</h1>
-            <p className="text-gray-600 mb-6">Please login to access the admin dashboard</p>
+            <div className="mb-6">
+              <div className="w-20 h-20 mx-auto mb-4 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
+                <span className="text-3xl text-white">🔐</span>
+              </div>
+              <h1 className="text-2xl font-bold text-gray-800 mb-2">NGO Admin Portal</h1>
+              <p className="text-gray-600">Secure Administration Dashboard</p>
+            </div>
+            
+            {loginAttemptsInfo && !loginAttemptsInfo.canAttempt && (
+              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                <p className="text-red-600 text-sm font-medium">
+                  ⚠️ Too many failed attempts. Try again at {loginAttemptsInfo.lockoutEnd?.toLocaleTimeString()}
+                </p>
+              </div>
+            )}
+            
+            {loginAttemptsInfo && loginAttemptsInfo.canAttempt && loginAttemptsInfo.remainingAttempts < 5 && (
+              <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <p className="text-yellow-700 text-sm">
+                  ⚠️ {loginAttemptsInfo.remainingAttempts} login attempts remaining
+                </p>
+              </div>
+            )}
+            
             <button
               onClick={() => setShowLogin(true)}
-              className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium"
+              disabled={isLoading}
+              className="w-full bg-gradient-to-r from-blue-600 to-blue-500 text-white px-6 py-3 rounded-lg hover:from-blue-700 hover:to-blue-600 transition-all duration-200 font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              Login
+              {isLoading ? (
+                <>
+                  <span className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></span>
+                  Processing...
+                </>
+              ) : (
+                '🔐 Admin Login'
+              )}
             </button>
+            
+            <div className="mt-6 text-sm text-gray-500">
+              <p className="mb-2">⚠️ <strong>Security Notice:</strong></p>
+              <ul className="text-left space-y-1 text-xs">
+                <li>• Session expires after 2 hours of inactivity</li>
+                <li>• 5 failed attempts will lock account for 30 minutes</li>
+                <li>• All passwords are encrypted</li>
+                <li>• Change default password on first login</li>
+              </ul>
+            </div>
           </div>
         </div>
+        
         {showLogin && (
           <LoginModal
             onLogin={handleLogin}
-            onClose={() => setShowLogin(false)}
+            onClose={() => {
+              setShowLogin(false);
+              setLoginError('');
+            }}
+            error={loginError}
+            isLoading={isLoading}
           />
         )}
       </div>
     );
   }
 
+  // Show password change modal if required
+  if (showPasswordChange) {
+    return (
+      <PasswordChangeModal
+        isExpired={passwordExpired}
+        onClose={handleClosePasswordChange}
+        onSubmit={handlePasswordChange}
+        validatePassword={validatePasswordStrength}
+      />
+    );
+  }
+
   return (
     <div className="font-['Inter'] bg-gray-50 min-h-screen p-4 text-gray-700">
-      {/* Professional Header */}
-      <header className="bg-gradient-to-r from-blue-600 to-blue-500 text-white p-6 rounded-xl mb-6 shadow-xl shadow-blue-500/40">
+      {/* Security Enhanced Header */}
+      <header className="bg-gradient-to-r from-blue-600 to-blue-500 text-white p-6 rounded-xl mb-6 shadow-xl shadow-blue-500/40 relative overflow-hidden">
+        {/* Security badge */}
+        <div className="absolute top-4 right-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
+          <span>🔒</span>
+          <span>Secure Session</span>
+        </div>
+        
         <div className="flex justify-between items-center flex-wrap">
           <div className="max-w-[60%]">
-            <h1 className="text-3xl font-bold mb-1">NGO Admin Portal</h1>
+            <div className="flex items-center gap-3 mb-2">
+              <h1 className="text-3xl font-bold">NGO Admin Portal</h1>
+              <span className="text-sm bg-white/20 px-2 py-1 rounded">v1.0</span>
+            </div>
             <p className="text-base font-normal opacity-85">Empowering Communities Through Transparent Management</p>
+            <div className="flex items-center gap-4 mt-3 text-sm">
+              <div className="flex items-center gap-1">
+                <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                <span>Session Active</span>
+              </div>
+              {currentUser?.lastLogin && (
+                <div className="opacity-75">
+                  Last login: {new Date(currentUser.lastLogin).toLocaleDateString()}
+                </div>
+              )}
+            </div>
           </div>
-          <div className="flex gap-6 font-semibold text-base items-center">
+          
+          <div className="flex gap-4 font-semibold text-base items-center">
             <div className="flex items-center gap-2 bg-white/15 p-2 px-4 rounded-full shadow-md">
               <span className="text-xl">👤</span>
-              <span className="text-white">Welcome, {currentUser?.username}</span>
+              <div>
+                <span className="text-white block">{currentUser?.username}</span>
+                <span className="text-white/80 text-xs block">{currentUser?.role}</span>
+              </div>
             </div>
+            
+            <button
+              onClick={() => setShowPasswordChange(true)}
+              className="bg-yellow-500 text-white px-4 py-2 rounded-lg hover:bg-yellow-600 transition-colors duration-200 font-medium text-sm flex items-center gap-2"
+              title="Change Password"
+            >
+              <span>🔑</span>
+              <span>Change Password</span>
+            </button>
+            
             <button
               onClick={handleLogout}
-              className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors duration-200 font-medium"
+              className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition-colors duration-200 font-medium text-sm flex items-center gap-2"
             >
-              Logout
+              <span>🚪</span>
+              <span>Logout</span>
             </button>
-            <div className="flex items-center gap-2 bg-white/15 p-2 px-4 rounded-full shadow-md">
-              <span className="text-xl">👥</span>
-              <span className="text-white">Active Users: 1,247</span>
-            </div>
-            <div className="flex items-center gap-2 bg-white/15 p-2 px-4 rounded-full shadow-md">
-              <span className="text-xl">📊</span>
-              <span className="text-white">System Health: 98%</span>
-            </div>
           </div>
         </div>
       </header>
+
+      {/* Security Stats Bar */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="bg-white p-4 rounded-lg shadow border-l-4 border-blue-500">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-500">Session Status</p>
+              <p className="text-lg font-bold">Active</p>
+            </div>
+            <span className="text-2xl">🟢</span>
+          </div>
+        </div>
+        
+        <div className="bg-white p-4 rounded-lg shadow border-l-4 border-green-500">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-500">Password Strength</p>
+              <p className="text-lg font-bold">Enforced</p>
+            </div>
+            <span className="text-2xl">🔒</span>
+          </div>
+        </div>
+        
+        <div className="bg-white p-4 rounded-lg shadow border-l-4 border-purple-500">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-500">Security Level</p>
+              <p className="text-lg font-bold">Enhanced</p>
+            </div>
+            <span className="text-2xl">🛡️</span>
+          </div>
+        </div>
+      </div>
 
       {/* Enhanced Tab Navigation */}
       <nav className="mb-6">
@@ -173,25 +370,44 @@ const AdminPage = () => {
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
-              className={`bg-white rounded-lg p-3 shadow-md cursor-pointer flex flex-col items-center flex-1 min-w-[150px] transition-all duration-300 border-2 border-gray-300 hover:border-blue-500 hover:shadow-lg hover:-translate-y-1 ${activeTab === tab.key ? 'border-blue-600 bg-blue-50 shadow-xl shadow-blue-500/50' : ''}`}
+              className={`bg-white rounded-lg p-3 shadow-md cursor-pointer flex flex-col items-center flex-1 min-w-[150px] transition-all duration-300 border-2 hover:shadow-lg hover:-translate-y-1 ${
+                activeTab === tab.key 
+                  ? 'border-blue-600 bg-gradient-to-br from-blue-50 to-white shadow-xl shadow-blue-500/20' 
+                  : 'border-gray-200 hover:border-blue-400'
+              }`}
               title={tab.description}
             >
               <span className="text-2xl mb-1">{tab.icon}</span>
-              <span className="font-bold text-base text-blue-800">{tab.title}</span>
-              <span className="text-sm text-gray-500 text-center mt-1">{tab.description}</span>
+              <span className="font-bold text-base text-gray-800">{tab.title}</span>
+              <span className="text-xs text-gray-500 text-center mt-1">{tab.description}</span>
+              {tab.key === 'admins' && (
+                <span className="mt-1 text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
+                  Super Admin Only
+                </span>
+              )}
             </button>
           ))}
         </div>
       </nav>
 
       {/* Main Dashboard Content */}
-      <main className="bg-white rounded-xl p-6 shadow-xl">
+      <main className="bg-white rounded-xl p-6 shadow-xl border border-gray-100">
         <AdminDashboard
           dataType={currentTab.key}
           title={currentTab.title}
           columns={currentTab.columns}
         />
       </main>
+      
+      {/* Security Footer */}
+      <footer className="mt-6 text-center text-sm text-gray-500">
+        <div className="flex items-center justify-center gap-2">
+          <span>🔒</span>
+          <span>Secure Admin Portal • Session automatically expires after 2 hours of inactivity</span>
+          <span>🔒</span>
+        </div>
+        <p className="mt-1 text-xs">All actions are logged and monitored for security purposes</p>
+      </footer>
     </div>
   );
 };
