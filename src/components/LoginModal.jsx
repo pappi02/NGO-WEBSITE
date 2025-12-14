@@ -1,5 +1,5 @@
 // Update your existing LoginModal.jsx
-const LoginModal = ({ onLogin, onClose, error, isLoading }) => {
+export const LoginModal = ({ onLogin, onClose, error, isLoading }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [localError, setLocalError] = useState('');
