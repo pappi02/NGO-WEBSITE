@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AdminDashboard } from '../components/AdminDashboard';
+import GoogleFormsIntegration from '../components/GoogleFormsIntegration';
 import { useAuth } from '../hooks/useAuth';
 import LoginModal from '../components/LoginModal';
 import PasswordChangeModal from '../components/PasswordChangeModal';
@@ -16,7 +17,7 @@ const AdminPage = () => {
     validatePasswordStrength
   } = useAuth();
   
-  const [activeTab, setActiveTab] = useState('blogs');
+  const [activeTab, setActiveTab] = useState('overview');
   const [showLogin, setShowLogin] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [showPasswordChange, setShowPasswordChange] = useState(false);
@@ -30,6 +31,13 @@ const AdminPage = () => {
       title: 'Overview',
       icon: '📊',
       description: 'Dashboard and statistics',
+      columns: []
+    },
+    {
+      key: 'forms',
+      title: 'Form Submissions',
+      icon: '📋',
+      description: 'View and manage form responses',
       columns: []
     },
     {
@@ -99,7 +107,7 @@ const AdminPage = () => {
     ...(currentUser?.role === 'super_admin' ? [{
       key: 'admins',
       title: 'Admins',
-      icon: '👥',
+      icon: '👑',
       description: 'Manage admin accounts',
       columns: [
         { key: 'username', label: 'Username' },
@@ -111,13 +119,46 @@ const AdminPage = () => {
 
   const currentTab = tabs.find(tab => tab.key === activeTab);
 
+  // Google Forms Stats State
+  const [formsStats, setFormsStats] = useState({
+    totalResponses: 0,
+    volunteer: 0,
+    partner: 0,
+    spread: 0,
+    newToday: 0,
+    pendingReview: 0
+  });
+
+  // Fetch forms statistics (you can integrate this with your API)
+  const fetchFormsStats = async () => {
+    try {
+      // This is a mock function - replace with actual API call
+      const mockStats = {
+        totalResponses: 156,
+        volunteer: 87,
+        partner: 42,
+        spread: 27,
+        newToday: 8,
+        pendingReview: 23
+      };
+      setFormsStats(mockStats);
+    } catch (error) {
+      console.error('Failed to fetch forms stats:', error);
+    }
+  };
+
   useEffect(() => {
     // Check if password needs changing when user is authenticated
     if (isAuthenticated && currentUser?.needsPasswordChange) {
       setPasswordExpired(true);
       setShowPasswordChange(true);
     }
-  }, [isAuthenticated, currentUser]);
+
+    // Fetch forms stats when authenticated
+    if (isAuthenticated && activeTab === 'overview') {
+      fetchFormsStats();
+    }
+  }, [isAuthenticated, currentUser, activeTab]);
 
   const handleLogin = async (username, password) => {
     setIsLoading(true);
@@ -173,7 +214,7 @@ const AdminPage = () => {
 
   const handleLogout = () => {
     logout();
-    setActiveTab('blogs');
+    setActiveTab('overview');
     setPasswordExpired(false);
     setShowPasswordChange(false);
   };
@@ -237,6 +278,7 @@ const AdminPage = () => {
               <ul className="text-left space-y-1 text-xs">
                 <li>• 5 failed attempts will lock account for 30 minutes</li>
                 <li>• Change default password on first login</li>
+                <li>• Access to volunteer, partner, and supporter form submissions</li>
               </ul>
             </div>
           </div>
@@ -269,6 +311,179 @@ const AdminPage = () => {
     );
   }
 
+  // Render Google Forms Integration when forms tab is selected
+  const renderFormsContent = () => {
+    return <GoogleFormsIntegration />;
+  };
+
+  // Render Overview Dashboard
+  const renderOverviewContent = () => {
+    return (
+      <div className="space-y-6">
+        {/* Welcome Section */}
+        <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl p-6 text-white shadow-lg">
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+              <h2 className="text-2xl font-bold mb-2">Welcome back, {currentUser?.username}!</h2>
+              <p className="text-blue-100">Here's what's happening with your forms and content today.</p>
+            </div>
+            <div className="bg-white/20 px-4 py-2 rounded-lg">
+              <p className="text-sm">Last Login: {currentUser?.lastLogin ? new Date(currentUser.lastLogin).toLocaleString() : 'Today'}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Forms Statistics */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-white rounded-xl p-6 shadow border-l-4 border-blue-500">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500">Total Form Responses</p>
+                <p className="text-2xl font-bold">{formsStats.totalResponses}</p>
+                <div className="flex gap-4 mt-2 text-sm">
+                  <span className="text-green-600">↑ 12% this week</span>
+                </div>
+              </div>
+              <span className="text-3xl text-blue-500">📋</span>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-xl p-6 shadow border-l-4 border-green-500">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500">New Today</p>
+                <p className="text-2xl font-bold">{formsStats.newToday}</p>
+                <div className="flex gap-4 mt-2 text-sm">
+                  <span className="text-blue-600">Need review</span>
+                </div>
+              </div>
+              <span className="text-3xl text-green-500">🆕</span>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-xl p-6 shadow border-l-4 border-yellow-500">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-gray-500">Pending Review</p>
+                <p className="text-2xl font-bold">{formsStats.pendingReview}</p>
+                <div className="flex gap-4 mt-2 text-sm">
+                  <span className="text-red-600">Action required</span>
+                </div>
+              </div>
+              <span className="text-3xl text-yellow-500">⏳</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Form Types Breakdown */}
+        <div className="bg-white rounded-xl p-6 shadow">
+          <h3 className="text-lg font-bold text-gray-800 mb-4">Form Responses Breakdown</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-blue-50 rounded-lg p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-medium text-blue-800">Volunteer Applications</span>
+                <span className="text-2xl">🙋‍♂️</span>
+              </div>
+              <p className="text-2xl font-bold text-blue-600">{formsStats.volunteer}</p>
+              <p className="text-sm text-blue-500">Join Our Community</p>
+            </div>
+            
+            <div className="bg-green-50 rounded-lg p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-medium text-green-800">Partnership Requests</span>
+                <span className="text-2xl">🤝</span>
+              </div>
+              <p className="text-2xl font-bold text-green-600">{formsStats.partner}</p>
+              <p className="text-sm text-green-500">Partner With Us</p>
+            </div>
+            
+            <div className="bg-purple-50 rounded-lg p-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-medium text-purple-800">Spread The Word</span>
+                <span className="text-2xl">📢</span>
+              </div>
+              <p className="text-2xl font-bold text-purple-600">{formsStats.spread}</p>
+              <p className="text-sm text-purple-500">Community Supporters</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-white rounded-xl p-6 shadow">
+            <h3 className="text-lg font-bold text-gray-800 mb-4">Quick Actions</h3>
+            <div className="space-y-3">
+              <button
+                onClick={() => setActiveTab('forms')}
+                className="w-full text-left p-4 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors flex items-center justify-between group"
+              >
+                <div>
+                  <p className="font-medium text-blue-800">Manage Form Submissions</p>
+                  <p className="text-sm text-blue-600">View and respond to all form responses</p>
+                </div>
+                <span className="text-blue-500 group-hover:translate-x-2 transition-transform">→</span>
+              </button>
+              
+              <button
+                onClick={() => window.open('https://docs.google.com/forms', '_blank')}
+                className="w-full text-left p-4 bg-green-50 hover:bg-green-100 rounded-lg transition-colors flex items-center justify-between group"
+              >
+                <div>
+                  <p className="font-medium text-green-800">Open Google Forms</p>
+                  <p className="text-sm text-green-600">Direct access to form management</p>
+                </div>
+                <span className="text-green-500 group-hover:translate-x-2 transition-transform">→</span>
+              </button>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-xl p-6 shadow">
+            <h3 className="text-lg font-bold text-gray-800 mb-4">Recent Activity</h3>
+            <div className="space-y-3">
+              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                  <span className="text-blue-600">📝</span>
+                </div>
+                <div>
+                  <p className="text-sm font-medium">New volunteer application received</p>
+                  <p className="text-xs text-gray-500">2 hours ago</p>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                  <span className="text-green-600">🤝</span>
+                </div>
+                <div>
+                  <p className="text-sm font-medium">Partnership request needs review</p>
+                  <p className="text-xs text-gray-500">5 hours ago</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Render content based on active tab
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'overview':
+        return renderOverviewContent();
+      case 'forms':
+        return renderFormsContent();
+      default:
+        return (
+          <AdminDashboard
+            dataType={currentTab.key}
+            title={currentTab.title}
+            columns={currentTab.columns}
+          />
+        );
+    }
+  };
+
   return (
     <div className="font-['Inter'] bg-gray-50 min-h-screen p-4 text-gray-700">
       {/* Security Enhanced Header */}
@@ -282,8 +497,8 @@ const AdminPage = () => {
         <div className="flex justify-between items-center flex-wrap">
           <div className="max-w-[60%]">
             <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-3xl font-bold">NGO Admin Portal</h1>
-              <span className="text-sm bg-white/20 px-2 py-1 rounded">v1.0</span>
+              <h1 className="text-3xl font-bold">Mary Nyangweso Foundation Admin</h1>
+              <span className="text-sm bg-white/20 px-2 py-1 rounded">v2.0</span>
             </div>
             <p className="text-base font-normal opacity-85">Empowering Communities Through Transparent Management</p>
             <div className="flex items-center gap-4 mt-3 text-sm">
@@ -304,7 +519,7 @@ const AdminPage = () => {
               <span className="text-xl">👤</span>
               <div>
                 <span className="text-white block">{currentUser?.username}</span>
-                <span className="text-white/80 text-xs block">{currentUser?.role}</span>
+                <span className="text-white/80 text-xs block capitalize">{currentUser?.role}</span>
               </div>
             </div>
             
@@ -343,10 +558,10 @@ const AdminPage = () => {
         <div className="bg-white p-4 rounded-lg shadow border-l-4 border-green-500">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-500">Password Strength</p>
-              <p className="text-lg font-bold">Enforced</p>
+              <p className="text-sm text-gray-500">Form Responses</p>
+              <p className="text-lg font-bold">{formsStats.totalResponses}</p>
             </div>
-            <span className="text-2xl">🔒</span>
+            <span className="text-2xl">📋</span>
           </div>
         </div>
         
@@ -378,6 +593,11 @@ const AdminPage = () => {
               <span className="text-2xl mb-1">{tab.icon}</span>
               <span className="font-bold text-base text-gray-800">{tab.title}</span>
               <span className="text-xs text-gray-500 text-center mt-1">{tab.description}</span>
+              {tab.key === 'forms' && formsStats.newToday > 0 && (
+                <span className="mt-1 text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
+                  {formsStats.newToday} new
+                </span>
+              )}
               {tab.key === 'admins' && (
                 <span className="mt-1 text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
                   Super Admin Only
@@ -390,11 +610,7 @@ const AdminPage = () => {
 
       {/* Main Dashboard Content */}
       <main className="bg-white rounded-xl p-6 shadow-xl border border-gray-100">
-        <AdminDashboard
-          dataType={currentTab.key}
-          title={currentTab.title}
-          columns={currentTab.columns}
-        />
+        {renderContent()}
       </main>
       
       {/* Security Footer */}
@@ -405,6 +621,7 @@ const AdminPage = () => {
           <span>🔒</span>
         </div>
         <p className="mt-1 text-xs">All actions are logged and monitored for security purposes</p>
+        <p className="mt-1 text-xs">Form Submissions: {formsStats.totalResponses} total responses across all forms</p>
       </footer>
     </div>
   );
