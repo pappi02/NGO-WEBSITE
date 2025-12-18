@@ -6,7 +6,7 @@ import {
   exportToCSV, 
   markSubmissionAsContacted,
   addSubmissionNote 
-} from '../../utils/googleFormsApi';
+} from '../utils/googleFormsApi.js';
 
 const GoogleFormsIntegration = () => {
   const [loading, setLoading] = useState(false);
