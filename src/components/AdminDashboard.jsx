@@ -10,8 +10,9 @@ import { exportToCSV, exportToJSON } from '../utils/exportUtils';
 import LoadingSpinner from './LoadingSpinner';
 import DataService from '../services/DataService';
 
-export const AdminDashboard = ({ dataType, title, columns }) => {
+export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = false, onAddModalConsumed }) => {
   const auth = useAuth();
+  const isAuthed = !!auth.isAuthenticated;
 
   const adminDataHook = useAdminData(dataType);
 
@@ -81,6 +82,14 @@ export const AdminDashboard = ({ dataType, title, columns }) => {
     }
   }, [editingItem]);
 
+  // Open the add modal when parent requests it (e.g., from super admin quick action)
+  useEffect(() => {
+    if (triggerAddModal) {
+      setShowAddModal(true);
+      if (onAddModalConsumed) onAddModalConsumed();
+    }
+  }, [triggerAddModal, onAddModalConsumed]);
+
   useEffect(() => {
     const loadAllData = async () => {
       const dataService = new DataService();
@@ -148,13 +157,30 @@ export const AdminDashboard = ({ dataType, title, columns }) => {
 
   const handleFormSubmit = async (e) => {
     e.preventDefault();
+    if (!isAuthed) {
+      alert('Please log in to perform this action.');
+      return;
+    }
     try {
       if (editingItem) {
-        const key = isAdmins ? editingItem.username : editingItem.id;
-        await handleUpdateItem(key, formData);
+        const key = isAdmins ? editingItem.username || editingItem.id : editingItem.id;
+        const updates = { ...formData };
+        if (isAdmins) {
+          if (!formData.password) delete updates.password; // leave password unchanged if not provided during edit
+          delete updates.createdAt;
+          delete updates.createdBy;
+        }
+        await handleUpdateItem(key, updates);
         setEditingItem(null);
       } else {
-        await handleAddItem(formData);
+        const payload = {
+          ...formData,
+          ...(isAdmins ? {
+            createdAt: new Date().toISOString(),
+            createdBy: auth.currentUser?.username || 'system'
+          } : {})
+        };
+        await handleAddItem(payload);
         setShowAddModal(false);
       }
       setFormData({});
@@ -177,7 +203,22 @@ export const AdminDashboard = ({ dataType, title, columns }) => {
 
   const renderForm = (item = {}) => (
     <form onSubmit={handleFormSubmit} className="flex flex-col gap-4">
-      {columns.map(col => (
+      {isAdmins && (
+        <div>
+          <label className="text-sm font-semibold text-gray-700 mb-1 block">Password:</label>
+          <input
+            type="password"
+            name="password"
+            value={formData.password || ''}
+            onChange={handleInputChange}
+            required={!editingItem}
+            placeholder={editingItem ? 'Leave blank to keep existing password' : 'Set admin password'}
+            className="p-2 text-base border border-gray-300 rounded-lg transition-colors duration-300 focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30 w-full"
+          />
+        </div>
+      )}
+
+      {columns.filter(col => !(isAdmins && (col.key === 'createdAt' || col.key === 'createdBy'))).map(col => (
         <div key={col.key}>
           <label className="text-sm font-semibold text-gray-700 mb-1 block">{col.label}:</label>
           {col.key === 'tags' && dataType === 'blogs' ? (
@@ -246,24 +287,15 @@ export const AdminDashboard = ({ dataType, title, columns }) => {
               value={formData[col.key] || item[col.key] || ''}
               onChange={handleInputChange}
               required={col.key !== 'password' || !editingItem}
-              className="p-2 text-base border border-gray-300 rounded-lg transition-colors duration-300 focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30 w-full"
+              disabled={isAdmins && col.key === 'username' && !!editingItem}
+              readOnly={isAdmins && col.key === 'username' && !!editingItem}
+              className={`p-2 text-base border rounded-lg transition-colors duration-300 focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30 w-full ${
+                isAdmins && col.key === 'username' && !!editingItem ? 'bg-gray-100 border-gray-200 text-gray-500' : 'border-gray-300'
+              }`}
             />
           )}
         </div>
       ))}
-      {dataType === 'admins' && !editingItem && (
-        <div>
-          <label className="text-sm font-semibold text-gray-700 mb-1 block">Password:</label>
-          <input
-            type="password"
-            name="password"
-            value={formData.password || ''}
-            onChange={handleInputChange}
-            required
-            className="p-2 text-base border border-gray-300 rounded-lg transition-colors duration-300 focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30 w-full"
-          />
-        </div>
-      )}
       <div className="flex gap-4 mt-2">
         <button type="submit" className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600">
           {editingItem ? 'Update' : 'Add'}
@@ -311,13 +343,20 @@ export const AdminDashboard = ({ dataType, title, columns }) => {
           </tr>
         </thead>
         <tbody>
-          {data.map(item => (
-            <tr key={item.id} className="hover:bg-blue-50">
+          {data.map(item => {
+            const rowKey = isAdmins ? (item.id || item.username) : item.id;
+            const selectKey = rowKey;
+            return (
+            <tr key={rowKey} className="hover:bg-blue-50">
               <td className="p-2 px-3 text-sm border-b border-gray-200 text-left">
                 <input
                   type="checkbox"
-                  checked={selectedItems.includes(item.id)}
-                  onChange={() => handleSelectItem(item.id)}
+                  checked={selectedItems.includes(selectKey)}
+                  onChange={() => {
+                    if (isAdmins && item.isDefault) return;
+                    handleSelectItem(selectKey);
+                  }}
+                  disabled={isAdmins && item.isDefault}
                   className="cursor-pointer"
                 />
               </td>
@@ -328,20 +367,33 @@ export const AdminDashboard = ({ dataType, title, columns }) => {
               ))}
               <td className="p-2 px-3 text-sm border-b border-gray-200 text-left">
                 <button
-                  className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600 mr-2"
-                  onClick={() => setEditingItem(item)}
+                    className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600 mr-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    onClick={() => { if (!isAuthed) { alert('Please log in again to edit.'); return; } setEditingItem(item); }}
+                    disabled={!isAuthed}
+                    title={!isAuthed ? 'Log in to edit' : undefined}
                 >
                   Edit
                 </button>
                 <button
-                  className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300"
-                  onClick={() => handleDeleteItem(item.id)}
+                    className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={(!isAuthed) || (isAdmins && item.isDefault)}
+                    title={!isAuthed ? 'Log in to delete' : (isAdmins && item.isDefault ? 'The initial admin cannot be deleted' : undefined)}
+                  onClick={async () => {
+                      if (!isAuthed) { alert('Please log in again to delete.'); return; }
+                      if (isAdmins && item.isDefault) return;
+                    try {
+                      await handleDeleteItem(selectKey);
+                    } catch (err) {
+                      console.error('Delete failed', err);
+                      alert(err?.message || 'Failed to delete admin');
+                    }
+                  }}
                 >
                   Delete
                 </button>
               </td>
             </tr>
-          ))}
+          )})}
         </tbody>
       </table>
     </div>
@@ -528,21 +580,46 @@ export const AdminDashboard = ({ dataType, title, columns }) => {
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-2xl font-bold">{title} Management</h2>
         <div className="flex gap-2">
-          <button className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600" onClick={() => setShowAddModal(true)}>
-            Add New
+          <button
+            className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={() => isAuthed && setShowAddModal(true)}
+            disabled={!isAuthed}
+            title={!isAuthed ? 'Log in to add items' : undefined}
+          >
+            {isAdmins ? 'Add Admin' : 'Add New'}
           </button>
           {dataType !== 'overview' && (
-            <button className="bg-green-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-green-600 ml-2" onClick={() => setShowPasswordResetModal(true)}>
+            <button
+              className="bg-green-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-green-600 ml-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={() => isAuthed && setShowPasswordResetModal(true)}
+              disabled={!isAuthed}
+              title={!isAuthed ? 'Log in to reset passwords' : undefined}
+            >
               Reset Password
             </button>
           )}
-          <button className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2" onClick={() => handleExport('csv')}>
+          <button
+            className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={() => isAuthed && handleExport('csv')}
+            disabled={!isAuthed}
+            title={!isAuthed ? 'Log in to export' : undefined}
+          >
             Export CSV
           </button>
-          <button className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2" onClick={() => handleExport('json')}>
+          <button
+            className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={() => isAuthed && handleExport('json')}
+            disabled={!isAuthed}
+            title={!isAuthed ? 'Log in to export' : undefined}
+          >
             Export JSON
           </button>
-          <button className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2" onClick={refreshData}>
+          <button
+            className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={() => isAuthed && refreshData()}
+            disabled={!isAuthed}
+            title={!isAuthed ? 'Log in to refresh' : undefined}
+          >
             Refresh
           </button>
         </div>
@@ -557,7 +634,7 @@ export const AdminDashboard = ({ dataType, title, columns }) => {
           categories={['all', 'published', 'draft', 'archived']}
         />
 
-        {selectedItems.length > 0 && (
+        {isAuthed && selectedItems.length > 0 && (
           <BulkActions
             selectedCount={selectedItems.length}
             onDelete={handleBulkDelete}

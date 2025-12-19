@@ -24,6 +24,7 @@ const AdminPage = () => {
   const [passwordExpired, setPasswordExpired] = useState(false);
   const [loginAttemptsInfo, setLoginAttemptsInfo] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [triggerAddAdmin, setTriggerAddAdmin] = useState(false);
 
   const tabs = [
     {
@@ -104,17 +105,17 @@ const AdminPage = () => {
         { key: 'author', label: 'Author' }
       ]
     },
-    ...(currentUser?.role === 'super_admin' ? [{
+    {
       key: 'admins',
       title: 'Admins',
-      icon: '👑',
+      icon: '👤',
       description: 'Manage admin accounts',
       columns: [
         { key: 'username', label: 'Username' },
-        { key: 'role', label: 'Role' },
-        { key: 'createdAt', label: 'Created At', render: (date) => new Date(date).toLocaleDateString() }
+        { key: 'createdAt', label: 'Created At', render: (date) => new Date(date).toLocaleDateString() },
+        { key: 'createdBy', label: 'Created By' }
       ]
-    }] : [])
+    }
   ];
 
   const currentTab = tabs.find(tab => tab.key === activeTab);
@@ -434,6 +435,20 @@ const AdminPage = () => {
                 </div>
                 <span className="text-green-500 group-hover:translate-x-2 transition-transform">→</span>
               </button>
+
+              <button
+                onClick={() => {
+                  setActiveTab('admins');
+                  setTriggerAddAdmin(true);
+                }}
+                className="w-full text-left p-4 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors flex items-center justify-between group"
+              >
+                <div>
+                  <p className="font-medium text-purple-800">Create New Admin</p>
+                  <p className="text-sm text-purple-600">Add a new administrator account</p>
+                </div>
+                <span className="text-purple-500 group-hover:translate-x-2 transition-transform">→</span>
+              </button>
             </div>
           </div>
           
@@ -479,6 +494,8 @@ const AdminPage = () => {
             dataType={currentTab.key}
             title={currentTab.title}
             columns={currentTab.columns}
+            triggerAddModal={currentTab.key === 'admins' && triggerAddAdmin}
+            onAddModalConsumed={() => setTriggerAddAdmin(false)}
           />
         );
     }
@@ -596,11 +613,6 @@ const AdminPage = () => {
               {tab.key === 'forms' && formsStats.newToday > 0 && (
                 <span className="mt-1 text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
                   {formsStats.newToday} new
-                </span>
-              )}
-              {tab.key === 'admins' && (
-                <span className="mt-1 text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
-                  Super Admin Only
                 </span>
               )}
             </button>

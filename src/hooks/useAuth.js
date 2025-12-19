@@ -1,84 +1,48 @@
 import { useState, useEffect } from 'react';
+import { hashPassword, verifyPassword } from '../utils/crypto';
+import { getAllAdmins, getAdminByUsername, saveAdmin, deleteAdminByUsername, ensureDbInitialized } from '../services/db';
 
-// HARDCODED CONFIGURATION - Works everywhere
+// CONFIGURATION - Plaintext auth (frontend-only)
 const getAuthConfig = () => {
-  // Always use these hardcoded values for initial admin
-  const HARDCODED_USERNAME = 'admin';
-  const HARDCODED_PASSWORD = 'REMOVED';
-  const HARDCODED_SALT = 'ngo-universal-salt-2024-do-not-change';
-  
-  // Still check if we're in production for other settings
   const isProduction = import.meta.env.PROD;
-  
+  const ENV_USERNAME = import.meta.env.VITE_ADMIN_USER || 'admin';
+  const ENV_PASSWORD = import.meta.env.VITE_ADMIN_PASS || 'REMOVED';
+
   console.log('🔧 Auth System Initialized:', {
     mode: isProduction ? 'Production' : 'Development',
-    hardcodedCredentials: true,
-    username: HARDCODED_USERNAME,
-    passwordLength: HARDCODED_PASSWORD.length,
+    usingEnvCredentials: true,
+    username: ENV_USERNAME,
+    passwordLength: (ENV_PASSWORD || '').length,
     environment: import.meta.env.MODE
   });
-  
+
   return {
-    // ALWAYS use hardcoded salt - ensures same hash everywhere
-    SECRET_SALT: HARDCODED_SALT,
-    
-    // ALWAYS use hardcoded credentials for initial admin
-    ADMIN_USERNAME: HARDCODED_USERNAME,
-    ADMIN_PASSWORD: HARDCODED_PASSWORD,
+    ADMIN_USERNAME: ENV_USERNAME,
+    ADMIN_PASSWORD: ENV_PASSWORD,
     
     // Security settings
     SESSION_TIMEOUT: 2 * 60 * 60 * 1000, // 2 hours
-    MAX_LOGIN_ATTEMPTS: 5,
-    LOCKOUT_TIME: 30 * 60 * 1000, // 30 minutes
+    // Lockout disabled for plaintext approach
+    MAX_LOGIN_ATTEMPTS: 0,
+    LOCKOUT_TIME: 0,
     
-    // Storage keys - add 'hardcoded' to differentiate
+    // Storage keys
     ADMIN_STORAGE_KEY: 'ngo_admins_v5_hardcoded_' + (isProduction ? 'prod' : 'dev'),
     CURRENT_ADMIN_KEY: 'current_admin_v5_hardcoded_' + (isProduction ? 'prod' : 'dev'),
-    LOGIN_ATTEMPTS_KEY: 'login_attempts_v4',
+    LOGIN_ATTEMPTS_KEY: 'login_attempts_disabled',
     
     // Password requirements
     MIN_PASSWORD_LENGTH: 12,
     REQUIRE_COMPLEXITY: true,
-    
-    // Force password change every 90 days
     PASSWORD_EXPIRY_DAYS: 90,
     
-    // Environment flags
     IS_PRODUCTION: isProduction,
-    USING_HARDCODED: true
+    USING_HARDCODED: false
   };
 };
 
 // Initialize config
 const AUTH_CONFIG = getAuthConfig();
-
-// Simple hash function (no external dependencies)
-const simpleHash = (str) => {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash = hash & hash; // Convert to 32bit integer
-  }
-  // Add salt and hash again
-  const salted = hash + AUTH_CONFIG.SECRET_SALT;
-  let finalHash = 0;
-  for (let i = 0; i < salted.length; i++) {
-    finalHash = ((finalHash << 5) - finalHash) + salted.charCodeAt(i);
-    finalHash = finalHash & finalHash;
-  }
-  return Math.abs(finalHash).toString(36) + str.length.toString(36);
-};
-
-// Enhanced hash with multiple iterations
-const hashPassword = (password) => {
-  // Multiple iterations for basic security
-  let hash = simpleHash(password);
-  for (let i = 0; i < 1000; i++) {
-    hash = simpleHash(hash + i);
-  }
-  return hash;
-};
 
 // Generate initial admin with hardcoded credentials
 const getDefaultAdmin = () => {
@@ -90,7 +54,8 @@ const getDefaultAdmin = () => {
     warning: 'FIRST LOGIN REQUIRES PASSWORD CHANGE'
   });
   
-  const hashedPassword = hashPassword(ADMIN_PASSWORD);
+  // Plaintext password for frontend-only admin
+  const plaintextPassword = ADMIN_PASSWORD;
   
   // Show warning about hardcoded credentials
   if (IS_PRODUCTION) {
@@ -107,10 +72,10 @@ const getDefaultAdmin = () => {
   
   return {
     username: ADMIN_USERNAME,
-    passwordHash: hashedPassword,
-    role: 'super_admin',
+    password: plaintextPassword,
+    role: 'admin',
     createdAt: new Date().toISOString(),
-    lastPasswordChange: new Date().toISOString(),
+    lastPasswordChange: null,
     requiresPasswordChange: true, // ALWAYS require password change on first login
     isDefault: true,
     isTemporary: false // Not temporary, but requires immediate change
@@ -150,7 +115,8 @@ const validatePasswordStrength = (password) => {
     'password', '123456', 'qwerty', 'admin', 'welcome', 'letmein',
     'monkey', 'password1', 'abc123', 'trustno1', 'dragon', 'baseball',
     'football', 'master', 'hello', 'secret', 'login', 'passw0rd',
-    'REMOVED' // Prevent using the default password
+    AUTH_CONFIG.ADMIN_PASSWORD, // Prevent using the default password
+    'REMOVED' // Also block the legacy default explicitly
   ];
   
   if (commonPasswords.includes(password.toLowerCase())) {
@@ -162,8 +128,8 @@ const validatePasswordStrength = (password) => {
     errors.push('Password appears to be a simple numeric sequence');
   }
   
-  // Prevent using the hardcoded default password
-  if (password === 'REMOVED') {
+  // Prevent using the default password
+  if (password === AUTH_CONFIG.ADMIN_PASSWORD || password === 'REMOVED') {
     errors.push('Cannot use the default password');
   }
   
@@ -292,48 +258,66 @@ export const useAuth = () => {
   }, [isAuthenticated, lastActivity]);
 
   useEffect(() => {
-    const initializeAuth = () => {
+    const initializeAuth = async () => {
       try {
-        // Load admins
-        const storedAdmins = localStorage.getItem(AUTH_CONFIG.ADMIN_STORAGE_KEY);
-        
-        if (storedAdmins) {
-          const parsedAdmins = JSON.parse(storedAdmins);
-          setAdmins(parsedAdmins);
-          console.log('📊 Loaded existing admins:', parsedAdmins.length);
-        } else {
-          // Initialize with default admin
+        setLoading(true);
+        await ensureDbInitialized();
+
+        let loadedAdmins = await getAllAdmins();
+
+        if (!loadedAdmins || loadedAdmins.length === 0) {
           const defaultAdmin = getDefaultAdmin();
-          setAdmins([defaultAdmin]);
-          localStorage.setItem(AUTH_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify([defaultAdmin]));
-          
-          console.log('✅ Created new default admin account');
+          const { hash, salt } = await hashPassword(defaultAdmin.password);
+          const record = {
+            username: defaultAdmin.username,
+            passwordHash: hash,
+            passwordSalt: salt,
+            role: defaultAdmin.role,
+            createdAt: defaultAdmin.createdAt,
+            createdBy: defaultAdmin.createdBy,
+            lastPasswordChange: defaultAdmin.lastPasswordChange,
+            requiresPasswordChange: true,
+            isDefault: true
+          };
+          await saveAdmin(record);
+          loadedAdmins = [record];
+          console.log('✅ Created new default admin account (hashed)');
         }
 
-        // Check session
+        const sanitized = loadedAdmins.map(a => ({
+          username: a.username,
+          role: a.role,
+          createdAt: a.createdAt,
+          createdBy: a.createdBy,
+          lastPasswordChange: a.lastPasswordChange,
+          requiresPasswordChange: a.requiresPasswordChange,
+          isDefault: !!a.isDefault
+        }));
+        setAdmins(sanitized);
+
+        // Attempt session restore
         const sessionExpiry = localStorage.getItem('session_expiry');
         const storedUser = localStorage.getItem(AUTH_CONFIG.CURRENT_ADMIN_KEY);
-        
+
         if (storedUser && sessionExpiry && Date.now() < parseInt(sessionExpiry)) {
           const user = JSON.parse(storedUser);
-          
-          // Verify user exists and password hasn't expired
-          const adminRecord = admins.find(a => a.username === user.username);
+          const adminRecord = await getAdminByUsername(user.username);
           if (adminRecord && !isPasswordExpired(adminRecord.lastPasswordChange)) {
             setCurrentUser(user);
             setIsAuthenticated(true);
             setLastActivity(Date.now());
             console.log('🔓 Auto-login successful for:', user.username);
           } else {
-            // Session invalid or password expired
             localStorage.removeItem(AUTH_CONFIG.CURRENT_ADMIN_KEY);
             localStorage.removeItem('session_expiry');
             console.log('🔐 Session expired or password needs change');
           }
+        } else {
+          localStorage.removeItem(AUTH_CONFIG.CURRENT_ADMIN_KEY);
+          localStorage.removeItem('session_expiry');
         }
       } catch (error) {
         console.error('Auth initialization error:', error);
-        // Reset on error
         localStorage.removeItem(AUTH_CONFIG.CURRENT_ADMIN_KEY);
         localStorage.removeItem('session_expiry');
       } finally {
@@ -344,73 +328,43 @@ export const useAuth = () => {
     initializeAuth();
   }, []);
 
-  const login = (username, password) => {
+  const login = async (username, password) => {
     console.log('🔑 Login attempt for:', username);
-    
-    // Security checks
-    const attemptCheck = checkLoginAttempts(username);
-    if (!attemptCheck.canAttempt) {
-      const lockoutTime = attemptCheck.lockoutEnd?.toLocaleTimeString() || 'later';
-      throw new Error(`Account temporarily locked. Try again after ${lockoutTime}`);
-    }
 
-    const admin = admins.find(a => a.username === username);
+    const admin = await getAdminByUsername(username);
     if (!admin) {
-      recordFailedAttempt(username);
       throw new Error('Invalid username or password');
     }
 
-    const inputHash = hashPassword(password);
-    const isDefaultPassword = (password === 'REMOVED');
-    
-    if (admin.passwordHash !== inputHash) {
-      recordFailedAttempt(username);
-      const { remainingAttempts } = checkLoginAttempts(username);
-      const message = remainingAttempts > 0 
-        ? `Invalid password. ${remainingAttempts} attempt(s) remaining.`
-        : 'Account locked due to too many failed attempts.';
-      throw new Error(message);
+    const matched = await verifyPassword(password, admin.passwordHash, admin.passwordSalt);
+    if (!matched) {
+      throw new Error('Invalid username or password');
     }
 
-    // Successful login
-    clearLoginAttempts(username);
-    
-    // Check if password needs changing
     const passwordExpired = isPasswordExpired(admin.lastPasswordChange);
-    const needsPasswordChange = admin.requiresPasswordChange || passwordExpired || isDefaultPassword;
-    
-    // Create user session without sensitive data
+    const needsPasswordChange = admin.requiresPasswordChange || passwordExpired;
+
     const userSession = {
       username: admin.username,
       role: admin.role,
       lastLogin: new Date().toISOString(),
       needsPasswordChange,
-      isDefaultPassword: isDefaultPassword
+      isDefaultPassword: admin.isDefault && admin.requiresPasswordChange
     };
 
     setCurrentUser(userSession);
     setIsAuthenticated(true);
     setLastActivity(Date.now());
-    
-    // Set session expiry
+
     const expiryTime = Date.now() + AUTH_CONFIG.SESSION_TIMEOUT;
     localStorage.setItem(AUTH_CONFIG.CURRENT_ADMIN_KEY, JSON.stringify(userSession));
     localStorage.setItem('session_expiry', expiryTime.toString());
-
-    // Show warning if using default password
-    if (isDefaultPassword && AUTH_CONFIG.IS_PRODUCTION) {
-      console.error(`
-        ⚠️ SECURITY WARNING - DEFAULT PASSWORD ⚠️
-        You are using the default hardcoded password in production!
-        You MUST change your password immediately for security.
-      `);
-    }
 
     return {
       success: true,
       needsPasswordChange,
       passwordExpired,
-      isDefaultPassword,
+      isDefaultPassword: admin.isDefault,
       user: userSession
     };
   };
@@ -423,123 +377,207 @@ export const useAuth = () => {
     localStorage.removeItem('session_expiry');
   };
 
-  const addAdmin = (newAdmin) => {
-    // Validation
-    if (!newAdmin.password) throw new Error('Password required');
-    
-    const validation = validatePasswordStrength(newAdmin.password);
-    if (!validation.isValid) {
-      throw new Error(`Weak password: ${validation.errors.join(', ')}`);
+  const addAdmin = async (newAdmin) => {
+    if (!currentUser) {
+      throw new Error('Not logged in');
     }
 
-    if (admins.some(a => a.username === newAdmin.username)) {
+    if (!newAdmin?.username) throw new Error('Username is required');
+
+    const existing = await getAdminByUsername(newAdmin.username);
+    if (existing) {
       throw new Error('Username already exists');
     }
 
+    const DEFAULT_PASSWORD = AUTH_CONFIG.ADMIN_PASSWORD || 'REMOVED';
+    const chosenPassword = newAdmin.password && newAdmin.password.trim().length > 0
+      ? newAdmin.password.trim()
+      : DEFAULT_PASSWORD;
+
+    const { hash, salt } = await hashPassword(chosenPassword);
+
     const adminRecord = {
       username: newAdmin.username,
-      passwordHash: hashPassword(newAdmin.password),
-      role: newAdmin.role || 'admin',
-      createdAt: new Date().toISOString(),
+      passwordHash: hash,
+      passwordSalt: salt,
+      role: 'admin',
+      createdAt: newAdmin.createdAt || new Date().toISOString(),
+      createdBy: newAdmin.createdBy || currentUser?.username || 'system',
+      lastPasswordChange: null,
+      requiresPasswordChange: !newAdmin.password,
+      isDefault: false
+    };
+
+    await saveAdmin(adminRecord);
+
+    setAdmins(prev => ([
+      ...prev,
+      {
+        username: adminRecord.username,
+        role: adminRecord.role,
+        createdAt: adminRecord.createdAt,
+        createdBy: adminRecord.createdBy,
+        lastPasswordChange: adminRecord.lastPasswordChange,
+        requiresPasswordChange: adminRecord.requiresPasswordChange,
+        isDefault: adminRecord.isDefault
+      }
+    ]));
+
+    console.log('✅ Added new admin (hashed, change on first login):', newAdmin.username);
+
+    return { success: true, admin: adminRecord };
+  };
+
+  // Update admin details (no role hierarchy enforced)
+  const updateAdmin = async (username, updates = {}) => {
+    if (!currentUser) {
+      throw new Error('Not logged in');
+    }
+    if (!username) throw new Error('Username is required');
+
+    const target = await getAdminByUsername(username);
+    if (!target) throw new Error('Admin not found');
+
+    const { createdAt, createdBy, password, ...restUpdates } = updates;
+
+    let nextRecord = {
+      ...target,
+      ...restUpdates,
+      username: target.username,
+      createdAt: target.createdAt,
+      createdBy: target.createdBy
+    };
+
+    if (password) {
+      const { hash, salt } = await hashPassword(password);
+      nextRecord = {
+        ...nextRecord,
+        passwordHash: hash,
+        passwordSalt: salt,
+        lastPasswordChange: new Date().toISOString(),
+        requiresPasswordChange: false,
+        isDefault: false
+      };
+    }
+
+    await saveAdmin(nextRecord);
+
+    setAdmins(prev => prev.map(a => (
+      a.username === username ? {
+        username: nextRecord.username,
+        role: nextRecord.role,
+        createdAt: nextRecord.createdAt,
+        createdBy: nextRecord.createdBy,
+        lastPasswordChange: nextRecord.lastPasswordChange,
+        requiresPasswordChange: nextRecord.requiresPasswordChange,
+        isDefault: nextRecord.isDefault
+      } : a
+    )));
+
+    return { success: true };
+  };
+
+  const updatePassword = async (oldPassword, newPassword) => {
+    if (!currentUser) throw new Error('Not logged in');
+
+    const adminRecord = await getAdminByUsername(currentUser.username);
+    if (!adminRecord) throw new Error('Admin account not found');
+
+    const matches = await verifyPassword(oldPassword, adminRecord.passwordHash, adminRecord.passwordSalt);
+    if (!matches) throw new Error('Current password is incorrect');
+
+    const validation = validatePasswordStrength(newPassword);
+    if (!validation.isValid) {
+      throw new Error(`New password is weak: ${validation.errors.join(', ')}`);
+    }
+
+    const newMatch = await verifyPassword(newPassword, adminRecord.passwordHash, adminRecord.passwordSalt);
+    if (newMatch) {
+      throw new Error('New password must be different from current password');
+    }
+
+    if (newPassword === 'REMOVED') {
+      throw new Error('Cannot use the default password');
+    }
+
+    const { hash, salt } = await hashPassword(newPassword);
+    const updatedRecord = {
+      ...adminRecord,
+      passwordHash: hash,
+      passwordSalt: salt,
       lastPasswordChange: new Date().toISOString(),
       requiresPasswordChange: false,
       isDefault: false
     };
 
-    const updatedAdmins = [...admins, adminRecord];
-    setAdmins(updatedAdmins);
-    localStorage.setItem(AUTH_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify(updatedAdmins));
-    
-    console.log('✅ Added new admin:', newAdmin.username);
-    
-    return { success: true, admin: adminRecord };
-  };
+    await saveAdmin(updatedRecord);
 
-  const updatePassword = (oldPassword, newPassword) => {
-    if (!currentUser) throw new Error('Not logged in');
-    
-    const admin = admins.find(a => a.username === currentUser.username);
-    if (!admin) throw new Error('Admin account not found');
-    
-    // Verify old password
-    if (admin.passwordHash !== hashPassword(oldPassword)) {
-      throw new Error('Current password is incorrect');
-    }
-    
-    // Validate new password
-    const validation = validatePasswordStrength(newPassword);
-    if (!validation.isValid) {
-      throw new Error(`New password is weak: ${validation.errors.join(', ')}`);
-    }
-    
-    // Prevent password reuse
-    if (hashPassword(newPassword) === admin.passwordHash) {
-      throw new Error('New password must be different from current password');
-    }
-    
-    // Prevent using default password
-    if (newPassword === 'REMOVED') {
-      throw new Error('Cannot use the default password');
-    }
-    
-    // Update admin record
-    const updatedAdmin = {
-      ...admin,
-      passwordHash: hashPassword(newPassword),
-      lastPasswordChange: new Date().toISOString(),
-      requiresPasswordChange: false,
-      isDefault: admin.isDefault ? false : admin.isDefault // Remove default flag if it was default
-    };
-    
-    const updatedAdmins = admins.map(a => 
-      a.username === currentUser.username ? updatedAdmin : a
-    );
-    
-    setAdmins(updatedAdmins);
-    localStorage.setItem(AUTH_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify(updatedAdmins));
-    
-    // Update session
+    setAdmins(prev => prev.map(a => (
+      a.username === currentUser.username ? {
+        username: updatedRecord.username,
+        role: updatedRecord.role,
+        createdAt: updatedRecord.createdAt,
+        createdBy: updatedRecord.createdBy,
+        lastPasswordChange: updatedRecord.lastPasswordChange,
+        requiresPasswordChange: updatedRecord.requiresPasswordChange,
+        isDefault: updatedRecord.isDefault
+      } : a
+    )));
+
     const updatedSession = {
       ...currentUser,
       needsPasswordChange: false,
       isDefaultPassword: false
     };
-    
+
     setCurrentUser(updatedSession);
     localStorage.setItem(AUTH_CONFIG.CURRENT_ADMIN_KEY, JSON.stringify(updatedSession));
-    
+
     console.log('✅ Password updated for:', currentUser.username);
-    
+
     return { success: true };
   };
 
   // Force password change (for default passwords)
-  const forcePasswordChange = (newPassword) => {
+  const forcePasswordChange = async (newPassword) => {
     if (!currentUser) throw new Error('Not logged in');
-    
+
     const validation = validatePasswordStrength(newPassword);
     if (!validation.isValid) {
       throw new Error(`New password is weak: ${validation.errors.join(', ')}`);
     }
-    
-    // Prevent using default password
+
     if (newPassword === 'REMOVED') {
       throw new Error('Cannot use the default password');
     }
-    
-    const updatedAdmins = admins.map(admin => 
-      admin.username === currentUser.username ? {
-        ...admin,
-        passwordHash: hashPassword(newPassword),
-        lastPasswordChange: new Date().toISOString(),
-        requiresPasswordChange: false,
-        isDefault: false // No longer using default password
-      } : admin
-    );
-    
-    setAdmins(updatedAdmins);
-    localStorage.setItem(AUTH_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify(updatedAdmins));
-    
+
+    const adminRecord = await getAdminByUsername(currentUser.username);
+    if (!adminRecord) throw new Error('Admin account not found');
+
+    const { hash, salt } = await hashPassword(newPassword);
+    const updatedRecord = {
+      ...adminRecord,
+      passwordHash: hash,
+      passwordSalt: salt,
+      lastPasswordChange: new Date().toISOString(),
+      requiresPasswordChange: false,
+      isDefault: false
+    };
+
+    await saveAdmin(updatedRecord);
+
+    setAdmins(prev => prev.map(a => (
+      a.username === currentUser.username ? {
+        username: updatedRecord.username,
+        role: updatedRecord.role,
+        createdAt: updatedRecord.createdAt,
+        createdBy: updatedRecord.createdBy,
+        lastPasswordChange: updatedRecord.lastPasswordChange,
+        requiresPasswordChange: updatedRecord.requiresPasswordChange,
+        isDefault: updatedRecord.isDefault
+      } : a
+    )));
+
     const updatedSession = { 
       ...currentUser, 
       needsPasswordChange: false,
@@ -554,30 +592,35 @@ export const useAuth = () => {
     return { success: true };
   };
 
-  // Remove admin (super admin only)
-  const removeAdmin = (username) => {
-    if (!currentUser || currentUser.role !== 'super_admin') {
-      throw new Error('Only super admins can remove other admins');
-    }
-    
-    if (username === currentUser.username) {
-      throw new Error('Cannot remove your own account');
+  // Remove admin (no role hierarchy)
+  const removeAdmin = async (username) => {
+    if (!currentUser) {
+      throw new Error('Not logged in');
     }
     
     const adminToRemove = admins.find(a => a.username === username);
     if (!adminToRemove) throw new Error('Admin not found');
-    
+
     if (adminToRemove.isDefault) {
-      throw new Error('Cannot remove the default admin account');
+      throw new Error('Cannot remove the initial admin account');
     }
-    
+
+    const removingSelf = currentUser?.username === username;
+
+    await deleteAdminByUsername(username);
     const updatedAdmins = admins.filter(a => a.username !== username);
     setAdmins(updatedAdmins);
-    localStorage.setItem(AUTH_CONFIG.ADMIN_STORAGE_KEY, JSON.stringify(updatedAdmins));
+
+    if (removingSelf) {
+      setCurrentUser(null);
+      setIsAuthenticated(false);
+      localStorage.removeItem(AUTH_CONFIG.CURRENT_ADMIN_KEY);
+      localStorage.removeItem('session_expiry');
+    }
     
     console.log('🗑️ Removed admin:', username);
-    
-    return { success: true };
+
+    return { success: true, removedSelf: removingSelf };
   };
 
   return {
@@ -585,9 +628,11 @@ export const useAuth = () => {
     isAuthenticated,
     currentUser,
     admins: admins.map(a => ({ 
+      id: a.username, // Provide stable id for UI
       username: a.username, 
-      role: a.role, 
-      createdAt: a.createdAt,
+        role: a.role, 
+        createdAt: a.createdAt,
+        createdBy: a.createdBy,
       lastPasswordChange: a.lastPasswordChange,
       requiresPasswordChange: a.requiresPasswordChange,
       isDefault: a.isDefault
@@ -598,6 +643,7 @@ export const useAuth = () => {
     login,
     logout,
     addAdmin,
+    updateAdmin,
     removeAdmin,
     updatePassword,
     forcePasswordChange,
