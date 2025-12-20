@@ -139,7 +139,7 @@ const EnhancedDonation = () => {
     }
   };
 
-  const presetAmounts = [10, 25, 50, 100, 250];
+  const presetAmounts = [50, 100, 250, 500, 1000, 2500];
   const closeSuccessModal = () => setPaymentSuccess(null);
 
   // ✅ Close/Reset Form Handler

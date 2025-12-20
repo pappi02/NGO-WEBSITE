@@ -174,8 +174,9 @@ const AdminPage = () => {
         await updatePassword(oldPassword, newPassword);
       }
       
-      setShowPasswordChange(false);
+      // Clear password change states BEFORE closing modal
       setPasswordExpired(false);
+      setShowPasswordChange(false);
       return { success: true };
     } catch (error) {
       return { success: false, error: error.message };
@@ -190,12 +191,13 @@ const AdminPage = () => {
   };
 
   const handleClosePasswordChange = () => {
+    // Only force logout if password is still expired (user tried to cancel without changing)
+    // If password was changed successfully, passwordExpired will already be false
     if (passwordExpired) {
       // Can't close if password is expired - force logout
       logout();
-    } else {
-      setShowPasswordChange(false);
     }
+    setShowPasswordChange(false);
   };
 
   // Show login modal if not authenticated

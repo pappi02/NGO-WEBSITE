@@ -274,22 +274,19 @@ const GetInvolved = () => {
           icon: "success",
           title: "Volunteer Application Submitted! 💚",
           text: "Thank you for your interest in volunteering. We'll contact you within 48 hours.",
-          confirmButtonColor: "#16a34a",
-          footer: '<a href="https://docs.google.com/forms/d/1FAIpQLSe1ADx6okBzm4OgcD_qVwcG4fzl_NDyx6mq2QDapxkUhdjP5g/edit#responses" target="_blank" style="color: #16a34a; text-decoration: underline; font-size: 0.9rem;">View Responses</a>'
+          confirmButtonColor: "#16a34a"
         },
         partner: {
           icon: "success",
           title: "Partnership Inquiry Sent! 🤝",
           text: "Thank you for your partnership proposal. We'll review it and get back to you soon.",
-          confirmButtonColor: "#2563eb",
-          footer: '<a href="https://docs.google.com/forms/d/1FAIpQLSf_6pZZWyX10JiTO-p9c2v8PfHbB48m0BF6gxYIBq6O55pWjA/edit#responses" target="_blank" style="color: #2563eb; text-decoration: underline; font-size: 0.9rem;">View Responses</a>'
+          confirmButtonColor: "#2563eb"
         },
         spread: {
           icon: "success",
           title: "Spread the Word Request Submitted! 📢",
           text: "Thank you for helping us spread awareness! We'll send you sharing resources within 24 hours.",
-          confirmButtonColor: "#f59e0b",
-          footer: '<a href="https://docs.google.com/forms/d/1FAIpQLSex7n6FEQrc2_E6C5Ft0JYMxxdjqmhAOBqEDI4Bsiq3KCZ98A/edit#responses" target="_blank" style="color: #f59e0b; text-decoration: underline; font-size: 0.9rem;">View Responses</a>'
+          confirmButtonColor: "#f59e0b"
         },
       };
 
@@ -298,16 +295,7 @@ const GetInvolved = () => {
       // Close modal
       closeModal();
 
-      // Open response page in background (optional)
-      setTimeout(() => {
-        const responseUrls = {
-          volunteer: 'https://docs.google.com/forms/d/1FAIpQLSe1ADx6okBzm4OgcD_qVwcG4fzl_NDyx6mq2QDapxkUhdjP5g/edit#responses',
-          partner: 'https://docs.google.com/forms/d/1FAIpQLSf_6pZZWyX10JiTO-p9c2v8PfHbB48m0BF6gxYIBq6O55pWjA/edit#responses',
-          spread: 'https://docs.google.com/forms/d/1FAIpQLSex7n6FEQrc2_E6C5Ft0JYMxxdjqmhAOBqEDI4Bsiq3KCZ98A/edit#responses'
-        };
-        window.open(responseUrls[selectedAction.key], '_blank');
-      }, 1000);
-
+      
     } catch (error) {
       console.error('❌ Submission error:', error);
       Swal.fire({
@@ -412,10 +400,10 @@ const GetInvolved = () => {
         </div>
       </div>
 
-      {/* Modal - Keep your enhanced styling */}
+      {/* Modal - Professional Styling */}
       {selectedAction && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-3xl w-full p-6 relative overflow-y-auto max-h-[90vh]">
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full p-0 relative overflow-y-auto max-h-[95vh] mx-auto">
             {/* Configuration Warning - Enhanced */}
             {selectedAction.key !== 'donate' && formConfigs[selectedAction.key] && !formConfigs[selectedAction.key].isConfigured && (
               <div className="mb-6 p-4 bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/20 dark:to-orange-900/20 border border-red-200 dark:border-red-700 rounded-xl">
@@ -451,38 +439,34 @@ const GetInvolved = () => {
             ) : (
               <>
                 {/* Form Header */}
-                <div className="mb-8">
-                  <div className="flex items-center mb-3">
-                    <div className={`w-10 h-10 flex items-center justify-center rounded-lg bg-gradient-to-br ${selectedAction.gradient} mr-3`}>
+                  <div className="px-8 py-6 border-b border-gray-200 dark:border-gray-700">
+                    <div className="flex items-center">
+                      <div className={`w-12 h-12 flex items-center justify-center rounded-lg bg-gradient-to-br ${selectedAction.gradient} mr-4`}>
                       <i className={`${selectedAction.icon} text-white text-lg`}></i>
                     </div>
                     <div>
-                      <h3 className="text-2xl font-bold text-gray-900 dark:text-white">
+                        <h3 className="text-xl font-bold text-gray-900 dark:text-white">
                         {selectedAction.title} Form
                       </h3>
-                      <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                        All fields are required to submit successfully
-                      </p>
                     </div>
                   </div>
                 </div>
 
-                {/* Form Container - Keep your enhanced styling */}
-                <div className="bg-gray-50 dark:bg-gray-900/50 rounded-xl p-6 border border-gray-200 dark:border-gray-700">
-                  <form onSubmit={handleSubmit} className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Form Container - Modern Professional Design */}
+                  <div className="px-8 py-6">
+                  <form onSubmit={handleSubmit} className="space-y-8">
+                  <div className="max-w-2xl mx-auto space-y-6">
                       {selectedAction.fields?.map((field) => (
-                        <div 
-                          key={field.name} 
-                          className={field.type === "textarea" || field.type === "checkboxes" ? "md:col-span-2" : ""}
+                          <div 
+                            key={field.name}
                         >
-                          <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-2 tracking-wide">
+                          <label className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-3 tracking-wide">
                             {field.label} 
-                            <span className="text-red-500 ml-1">*</span>
+                            <span className="text-red-600 ml-1 font-bold">*</span>
                           </label>
                           
                           {field.type === "textarea" ? (
-                            <div className="relative">
+                            <div className="relative group">
                               <textarea
                                 name={field.name}
                                 required={field.required}
@@ -490,21 +474,24 @@ const GetInvolved = () => {
                                 onChange={(e) =>
                                   setFormData((prev) => ({ ...prev, [field.name]: e.target.value }))
                                 }
-                                className="w-full px-4 py-3.5 border border-gray-300 dark:border-gray-600 rounded-xl dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-gray-500 resize-none"
-                                rows="4"
+                                className="w-95% px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors placeholder:text-gray-400 dark:placeholder:text-gray-500 resize-none text-base"
+                                rows="5"
                                 disabled={isSubmitting}
                                 placeholder={`Enter ${field.label.toLowerCase()}...`}
                               />
+                              <div className="absolute bottom-3 right-3 text-xs text-gray-500 dark:text-gray-400 font-medium">
+                                {formData[field.name]?.length || 0} characters
+                              </div>
                             </div>
                           ) : field.type === "checkboxes" ? (
                             <div className="space-y-3">
-                              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 {field.options.map((option) => (
                                   <label 
                                     key={option} 
-                                    className="flex items-center space-x-3 p-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer group"
+                                      className="flex items-center space-x-3 p-3 bg-gray-50 dark:bg-gray-700/30 border border-gray-200 dark:border-gray-600 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors cursor-pointer"
                                   >
-                                    <div className="relative">
+                                    <div className="relative flex-shrink-0">
                                       <input
                                         type="checkbox"
                                         value={option}
@@ -524,20 +511,22 @@ const GetInvolved = () => {
                                         disabled={isSubmitting}
                                         required={field.required}
                                       />
-                                      <div className="w-5 h-5 border-2 border-gray-300 dark:border-gray-600 rounded-md peer-checked:border-primary peer-checked:bg-primary peer-checked:border-4 transition-all duration-200 group-hover:border-gray-400 dark:group-hover:border-gray-500"></div>
+                                      <div className="w-6 h-6 border-2 border-gray-300 dark:border-gray-600 rounded-md peer-checked:border-primary peer-checked:bg-primary transition-all duration-200 group-hover:border-gray-400 dark:group-hover:border-gray-500 flex items-center justify-center">
+                                        <div className="w-5 h-5 border-2 border-gray-400 dark:border-gray-500 rounded-md peer-checked:border-primary peer-checked:bg-primary transition-colors flex items-center justify-center">
+                                        <svg className="w-4 h-4 text-white opacity-0 peer-checked:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
+                                        </svg>
+                                      </div>
                                     </div>
-                                    <span className="text-gray-700 dark:text-gray-300 font-medium text-sm">{option}</span>
+                                    </div>
+                                    <span className="text-gray-700 dark:text-gray-300 text-sm">{option}</span>
                                   </label>
                                 ))}
                               </div>
-                              <p className="text-xs text-red-500 dark:text-red-400 font-medium">
-                                <i className="i-fa6-solid-circle-info mr-1"></i>
-                                Required: Select at least one option
-                              </p>
                             </div>
                           ) : (
-                            <div className="relative">
-                              <div className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400">
+                            <div className="relative group">
+                              <div className="absolute left-5 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-gray-500 transition-colors group-hover:text-primary pointer-events-none text-base">
                                 {field.type === "email" && <i className="i-fa6-solid-envelope"></i>}
                                 {field.type === "tel" && <i className="i-fa6-solid-phone"></i>}
                                 {field.type === "text" && <i className="i-fa6-solid-user"></i>}
@@ -550,7 +539,7 @@ const GetInvolved = () => {
                                 onChange={(e) =>
                                   setFormData((prev) => ({ ...prev, [field.name]: e.target.value }))
                                 }
-                                className="w-full pl-12 pr-4 py-3.5 border border-gray-300 dark:border-gray-600 rounded-xl dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 placeholder:text-gray-400 dark:placeholder:text-gray-500"
+                                className="w-90% pl-11 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors placeholder:text-gray-400 dark:placeholder:text-gray-500 text-base"
                                 disabled={isSubmitting}
                                 placeholder={`Enter ${field.label.toLowerCase()}...`}
                               />
@@ -561,42 +550,32 @@ const GetInvolved = () => {
                     </div>
 
                     {/* Form Footer */}
-                    <div className="pt-6 border-t border-gray-200 dark:border-gray-700">
-                      <div className="flex flex-col sm:flex-row gap-4">
+                      <div className="pt-6 border-t border-gray-200 dark:border-gray-700">
+                      <div className="flex flex-col sm:flex-row gap-3">
                         <button
                           type="button"
                           onClick={closeModal}
-                          className="flex-1 px-6 py-3.5 bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-300 rounded-xl font-semibold hover:bg-gray-200 dark:hover:bg-gray-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                            className="flex-1 px-6 py-2.5 bg-gray-100 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                           disabled={isSubmitting}
                         >
-                          <i className="i-fa6-solid-xmark"></i>
-                          Cancel
+                          <span>Cancel</span>
                         </button>
                         <button
                           type="submit"
-                          className="flex-1 px-6 py-3.5 bg-gradient-to-r from-primary to-secondary text-white rounded-xl font-semibold hover:shadow-lg hover:scale-[1.02] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-md"
+                            className="flex-1 px-6 py-2.5 bg-teal-600 dark:bg-teal-700 text-white rounded-lg font-medium hover:bg-teal-700 dark:hover:bg-teal-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                           disabled={isSubmitting || (selectedAction.key !== 'donate' && !formConfigs[selectedAction.key]?.isConfigured)}
                         >
                           {isSubmitting ? (
                             <>
-                              <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
-                              <span className="ml-2">Submitting...</span>
+                                <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
+                                Submitting...
                             </>
                           ) : (
                             <>
-                              <i className="i-fa6-solid-paper-plane"></i>
-                              <span>Submit Form</span>
+                                Submit
                             </>
                           )}
                         </button>
-                      </div>
-                      
-                      {/* Form Note - Updated */}
-                      <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-lg">
-                        <p className="text-xs text-blue-800 dark:text-blue-300 flex items-start">
-                          <i className="i-fa6-solid-circle-info mr-2 mt-0.5 flex-shrink-0"></i>
-                          All fields marked with * are required. Your submission will be recorded in Google Sheets.
-                        </p>
                       </div>
                     </div>
                   </form>
