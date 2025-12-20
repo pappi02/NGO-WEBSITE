@@ -206,13 +206,13 @@ const EnhancedDonation = () => {
           {/* Amount */}
           <div>
             <label className="block text-sm font-medium">Amount *</label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 mb-3 sm:mb-4">
+            <div className="grid grid-cols-6 sm:grid-cols-6 gap-2 sm:gap-3 mb-3 sm:mb-4 ">
               {presetAmounts.map((amt) => (
                 <button
                   key={amt}
                   type="button"
                   onClick={() => setDonationAmount(amt)}
-                  className={`p-2 sm:p-3 rounded-lg border text-sm ${
+                  className={`p-2 sm:p-3 rounded-lg border text-3 sm:text-2 ${
                     donationAmount === amt
                       ? "border-blue-600 bg-blue-100 text-blue-600"
                       : "border-gray-300"

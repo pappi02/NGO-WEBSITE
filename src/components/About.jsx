@@ -1,22 +1,18 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Target,
   Eye,
-  Users,
-  Cog,
   GraduationCap,
   Heart,
   HandHeart,
   Scale,
   Shield,
   Lightbulb,
+  Users,
   Network,
-  BookOpen,
   Megaphone,
   Handshake,
-  Compass,
-  Sparkles,
   Globe
 } from 'lucide-react';
 
@@ -44,15 +40,14 @@ const About = () => {
           <div className="text-center">
             <div className="inline-flex items-center px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
               <Globe className="w-4 h-4 mr-2" />
-              About Our Foundation
+              About the Foundation
             </div>
             <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold text-gray-900 dark:text-white mb-6 leading-tight">
               Mary Nyangweso
               <span className="block text-primary">Foundation</span>
             </h1>
             <p className="max-w-3xl mx-auto text-lg md:text-xl text-gray-600 dark:text-gray-300 leading-relaxed mb-8">
-              A registered Kenyan non-profit organization dedicated to empowering vulnerable communities
-              through education, healthcare, economic opportunities, and human rights advocacy.
+              A registered Kenyan non-profit advancing education, healthcare, economic opportunity, and human rights so every community can thrive.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <button
@@ -77,7 +72,7 @@ const About = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              Our Purpose
+              Mission & Vision
             </h2>
             <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
               Driving sustainable change through strategic interventions and community empowerment
@@ -90,7 +85,7 @@ const About = () => {
                 <div className="w-14 h-14 bg-primary rounded-2xl flex items-center justify-center mr-4 group-hover:scale-110 transition-transform duration-300">
                   <Target className="w-7 h-7 text-white" />
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Our Mission</h3>
+                <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Mission</h3>
               </div>
               <p className="text-gray-700 dark:text-gray-300 leading-relaxed text-lg">
                 To empower vulnerable communities by promoting access to quality education, healthcare,
@@ -104,7 +99,7 @@ const About = () => {
                 <div className="w-14 h-14 bg-secondary rounded-2xl flex items-center justify-center mr-4 group-hover:scale-110 transition-transform duration-300">
                   <Eye className="w-7 h-7 text-white" />
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Our Vision</h3>
+                <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Vision</h3>
               </div>
               <p className="text-gray-700 dark:text-gray-300 leading-relaxed text-lg">
                 A Kenya where every individual has equal access to opportunities, where poverty is
@@ -116,84 +111,12 @@ const About = () => {
         </div>
       </section>
 
-      {/* Impact Areas & Operations */}
-      <section className="py-16 md:py-20 bg-gray-50 dark:bg-gray-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              Our Impact & Operations
-            </h2>
-            <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-              Comprehensive support systems designed to create lasting positive change
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-            <div className="group bg-white dark:bg-gray-900 p-8 md:p-10 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center mb-6">
-                <div className="w-14 h-14 bg-primary rounded-2xl flex items-center justify-center mr-4 group-hover:scale-110 transition-transform duration-300">
-                  <Users className="w-7 h-7 text-white" />
-                </div>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Who We Serve</h3>
-              </div>
-              <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-6 text-lg">
-                We are dedicated to supporting the most vulnerable members of our society:
-              </p>
-              <div className="space-y-4">
-                <div className="flex items-center p-3 rounded-lg bg-primary/5">
-                  <Heart className="w-5 h-5 text-primary mr-3" />
-                  <span className="text-gray-700 dark:text-gray-300">Caregivers for vulnerable groups</span>
-                </div>
-                <div className="flex items-center p-3 rounded-lg bg-secondary/5">
-                  <Users className="w-5 h-5 text-secondary mr-3" />
-                  <span className="text-gray-700 dark:text-gray-300">Children and youth</span>
-                </div>
-                <div className="flex items-center p-3 rounded-lg bg-green-500/5">
-                  <HandHeart className="w-5 h-5 text-green-500 mr-3" />
-                  <span className="text-gray-700 dark:text-gray-300">Low-income families</span>
-                </div>
-                <div className="flex items-center p-3 rounded-lg bg-purple-500/5">
-                  <Shield className="w-5 h-5 text-purple-500 mr-3" />
-                  <span className="text-gray-700 dark:text-gray-300">Women and girls</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="group bg-white dark:bg-gray-900 p-8 md:p-10 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center mb-6">
-                <div className="w-14 h-14 bg-secondary rounded-2xl flex items-center justify-center mr-4 group-hover:scale-110 transition-transform duration-300">
-                  <Cog className="w-7 h-7 text-white" />
-                </div>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white">How We Work</h3>
-              </div>
-              <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-6 text-lg">
-                We operate as a comprehensive support network through:
-              </p>
-              <div className="space-y-4">
-                <div className="flex items-center p-3 rounded-lg bg-secondary/5">
-                  <GraduationCap className="w-5 h-5 text-secondary mr-3" />
-                  <span className="text-gray-700 dark:text-gray-300">Educational support and sponsorship</span>
-                </div>
-                <div className="flex items-center p-3 rounded-lg bg-green-500/5">
-                  <BookOpen className="w-5 h-5 text-green-500 mr-3" />
-                  <span className="text-gray-700 dark:text-gray-300">Learning materials provision</span>
-                </div>
-                <div className="flex items-center p-3 rounded-lg bg-purple-500/5">
-                  <Megaphone className="w-5 h-5 text-purple-500 mr-3" />
-                  <span className="text-gray-700 dark:text-gray-300">Advocacy and information services</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Core Programs */}
       <section className="py-16 md:py-20 bg-white dark:bg-gray-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              Our Core Programs
+              Core Programs
             </h2>
             <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
               Strategic initiatives designed to address critical needs and create sustainable impact
@@ -265,142 +188,6 @@ const About = () => {
                 Comprehensive programs for young people including mentorship, skills training,
                 and leadership development to build resilient communities.
               </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Initiatives */}
-      <section className="py-16 md:py-20 bg-gray-50 dark:bg-gray-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              Featured Initiatives
-            </h2>
-            <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-              Key programs making a difference in communities across Kenya
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-            <div className="group bg-white dark:bg-gray-900 p-8 md:p-10 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center mb-6">
-                <div className="w-14 h-14 bg-primary rounded-2xl flex items-center justify-center mr-4 group-hover:scale-110 transition-transform duration-300">
-                  <Shield className="w-7 h-7 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">Youth Empowerment</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Prevention & Development</p>
-                </div>
-              </div>
-              <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-6">
-                Comprehensive programs creating awareness among young people to prevent exploitation
-                and violence through education, workshops, and community engagement.
-              </p>
-              <div className="space-y-3">
-                <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                  <div className="w-2 h-2 bg-primary rounded-full mr-3"></div>
-                  Educational workshops on personal safety
-                </div>
-                <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                  <div className="w-2 h-2 bg-secondary rounded-full mr-3"></div>
-                  Mentorship and peer support networks
-                </div>
-                <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                  <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
-                  Community awareness campaigns
-                </div>
-              </div>
-            </div>
-
-            <div className="group bg-white dark:bg-gray-900 p-8 md:p-10 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center mb-6">
-                <div className="w-14 h-14 bg-secondary rounded-2xl flex items-center justify-center mr-4 group-hover:scale-110 transition-transform duration-300">
-                  <HandHeart className="w-7 h-7 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">Women's Economic Initiative</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Business & Financial Support</p>
-                </div>
-              </div>
-              <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-6">
-                Empowering women through grants, business training, and financial literacy
-                programs to create sustainable livelihoods and economic independence.
-              </p>
-              <div className="space-y-3">
-                <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                  <div className="w-2 h-2 bg-primary rounded-full mr-3"></div>
-                  Business development training
-                </div>
-                <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                  <div className="w-2 h-2 bg-secondary rounded-full mr-3"></div>
-                  Access to microfinance and grants
-                </div>
-                <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                  <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
-                  Market linkage and networking
-                </div>
-              </div>
-            </div>
-
-            <div className="group bg-white dark:bg-gray-900 p-8 md:p-10 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center mb-6">
-                <div className="w-14 h-14 bg-green-500 rounded-2xl flex items-center justify-center mr-4 group-hover:scale-110 transition-transform duration-300">
-                  <GraduationCap className="w-7 h-7 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">Nursery School Program</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Early Childhood Education</p>
-                </div>
-              </div>
-              <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-6">
-                The organization has opened a nursery school specifically for children from poor backgrounds and orphans,
-                providing comprehensive early childhood education, nutritious meals, healthcare support, and a safe learning environment.
-              </p>
-              <div className="space-y-3">
-                <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                  <div className="w-2 h-2 bg-primary rounded-full mr-3"></div>
-                  Qualified teachers and educational materials
-                </div>
-                <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                  <div className="w-2 h-2 bg-secondary rounded-full mr-3"></div>
-                  Nutritious meals and healthcare support
-                </div>
-                <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                  <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
-                  Safe playground facilities and transportation
-                </div>
-              </div>
-            </div>
-
-            <div className="group bg-white dark:bg-gray-900 p-8 md:p-10 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center mb-6">
-                <div className="w-14 h-14 bg-purple-500 rounded-2xl flex items-center justify-center mr-4 group-hover:scale-110 transition-transform duration-300">
-                  <Heart className="w-7 h-7 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">Healthcare Services</h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Medical & Wellness Support</p>
-                </div>
-              </div>
-              <p className="text-gray-700 dark:text-gray-300 leading-relaxed mb-6">
-                Integrated healthcare services and facility development to provide
-                dignified care and support for those affected by trauma and health challenges.
-              </p>
-              <div className="space-y-3">
-                <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                  <div className="w-2 h-2 bg-primary rounded-full mr-3"></div>
-                  Specialized medical care
-                </div>
-                <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                  <div className="w-2 h-2 bg-secondary rounded-full mr-3"></div>
-                  Mental health counseling
-                </div>
-                <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                  <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
-                  Health facility development
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -479,7 +266,7 @@ const About = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-              Our Foundation
+              Core Values
             </h2>
             <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
               Core values that guide our work and define our commitment to creating positive change
