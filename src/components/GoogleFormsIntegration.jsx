@@ -15,6 +15,11 @@ const GoogleFormsIntegration = () => {
     partner: [],
     spread: []
   });
+  const [perFormStats, setPerFormStats] = useState({
+    volunteer: { count: 0, newToday: 0 },
+    partner: { count: 0, newToday: 0 },
+    spread: { count: 0, newToday: 0 }
+  });
   const [selectedForm, setSelectedForm] = useState('volunteer');
   const [stats, setStats] = useState({
     total: 0,
@@ -48,13 +53,58 @@ const GoogleFormsIntegration = () => {
     }
   };
 
-  // Load form responses
-  const loadResponses = async (formType = selectedForm) => {
+  const FORM_TYPES = Object.keys(FORMS_CONFIG);
+
+  const computeStats = (dataByForm) => {
+    const today = new Date().toISOString().split('T')[0];
+    const perForm = {};
+    const totals = {
+      total: 0,
+      contacted: 0,
+      pending: 0,
+      newToday: 0
+    };
+
+    FORM_TYPES.forEach((type) => {
+      const data = dataByForm[type] || [];
+      const contacted = data.filter(row => row[5] === 'Contacted').length;
+      const pending = data.filter(row => !row[5] || row[5] === 'Pending').length;
+      const newToday = data.filter(row => {
+        const parsed = new Date(row[0]);
+        if (Number.isNaN(parsed)) return false;
+        return parsed.toISOString().split('T')[0] === today;
+      }).length;
+
+      perForm[type] = { count: data.length, newToday };
+      totals.total += data.length;
+      totals.contacted += contacted;
+      totals.pending += pending;
+      totals.newToday += newToday;
+    });
+
+    return { stats: totals, perForm };
+  };
+
+  const applyStats = (dataByForm) => {
+    const { stats: aggregatedStats, perForm } = computeStats(dataByForm);
+    setStats(aggregatedStats);
+    setPerFormStats(perForm);
+  };
+
+  // Load all form responses
+  const loadAllResponses = async () => {
     setLoading(true);
     try {
-      const data = await fetchFormResponses(formType);
-      setResponses(prev => ({ ...prev, [formType]: data }));
-      updateStats(data, formType);
+      const entries = await Promise.all(
+        FORM_TYPES.map(async (formType) => {
+          const data = await fetchFormResponses(formType);
+          return [formType, data];
+        })
+      );
+
+      const nextResponses = Object.fromEntries(entries);
+      setResponses(nextResponses);
+      applyStats(nextResponses);
     } catch (error) {
       Swal.fire({
         icon: 'error',
@@ -67,25 +117,6 @@ const GoogleFormsIntegration = () => {
     }
   };
 
-  // Update statistics
-  const updateStats = (data, formType) => {
-    const today = new Date().toISOString().split('T')[0];
-    const newToday = data.filter(row => {
-      const rowDate = new Date(row[0]).toISOString().split('T')[0];
-      return rowDate === today;
-    }).length;
-
-    const contacted = data.filter(row => row[5] === 'Contacted').length;
-    const pending = data.filter(row => !row[5] || row[5] === 'Pending').length;
-
-    setStats({
-      total: data.length,
-      contacted,
-      pending,
-      newToday
-    });
-  };
-
   // Mark as contacted
   const handleMarkContacted = async (rowIndex) => {
     try {
@@ -96,10 +127,12 @@ const GoogleFormsIntegration = () => {
       updatedResponses[rowIndex][5] = 'Contacted';
       updatedResponses[rowIndex][6] = new Date().toISOString();
       
-      setResponses(prev => ({ 
-        ...prev, 
+      const nextResponses = { 
+        ...responses, 
         [selectedForm]: updatedResponses 
-      }));
+      };
+      setResponses(nextResponses);
+      applyStats(nextResponses);
       
       Swal.fire({
         icon: 'success',
@@ -140,10 +173,12 @@ const GoogleFormsIntegration = () => {
         const updatedResponses = [...responses[selectedForm]];
         updatedResponses[rowIndex][6] = note;
         
-        setResponses(prev => ({ 
-          ...prev, 
+        const nextResponses = { 
+          ...responses, 
           [selectedForm]: updatedResponses 
-        }));
+        };
+        setResponses(nextResponses);
+        applyStats(nextResponses);
         
         Swal.fire({
           icon: 'success',
@@ -233,8 +268,8 @@ Mary Nyangweso Foundation Team
 
   // Initialize
   useEffect(() => {
-    loadResponses();
-  }, [selectedForm]);
+    loadAllResponses();
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -252,7 +287,7 @@ Mary Nyangweso Foundation Team
         
         <div className="flex gap-3">
           <button
-            onClick={() => loadResponses()}
+            onClick={() => loadAllResponses()}
             className="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary/90 transition-colors flex items-center gap-2"
             disabled={loading}
           >
@@ -336,8 +371,13 @@ Mary Nyangweso Foundation Team
               <i className={`${config.icon} ${config.color}`}></i>
               {config.name}
               <span className="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs font-semibold px-2 py-1 rounded-full">
-                {responses[key]?.length || 0}
+                {perFormStats[key]?.count ?? responses[key]?.length ?? 0}
               </span>
+              {perFormStats[key]?.newToday > 0 && (
+                <span className="bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 text-xs font-semibold px-2 py-1 rounded-full">
+                  +{perFormStats[key].newToday} new
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -469,7 +509,7 @@ Mary Nyangweso Foundation Team
               </p>
               {responses[selectedForm].length > 20 && (
                 <button
-                  onClick={() => loadResponses()}
+                  onClick={() => loadAllResponses()}
                   className="text-sm text-primary hover:text-primary/80 font-medium flex items-center gap-1"
                 >
                   Load more <i className="i-fa6-solid-arrow-down"></i>

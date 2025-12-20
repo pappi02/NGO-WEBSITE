@@ -4,6 +4,8 @@ import Swal from 'sweetalert2';
 // Configuration from .env
 const CONFIG = {
   volunteer: {
+    sheetId: import.meta.env.VITE_VOLUNTEER_SHEET_ID,
+    sheetName: import.meta.env.VITE_VOLUNTEER_SHEET_NAME || 'Form Responses 1',
     sheetUrl: import.meta.env.VITE_VOLUNTEER_FORM_URL,
     fallbackEmail: import.meta.env.VITE_VOLUNTEER_FALLBACK_EMAIL,
     fields: {
@@ -14,6 +16,8 @@ const CONFIG = {
     }
   },
   partner: {
+    sheetId: import.meta.env.VITE_PARTNER_SHEET_ID,
+    sheetName: import.meta.env.VITE_PARTNER_SHEET_NAME || 'Form Responses 1',
     sheetUrl: import.meta.env.VITE_PARTNER_FORM_URL,
     fallbackEmail: import.meta.env.VITE_PARTNER_FALLBACK_EMAIL,
     fields: {
@@ -24,6 +28,8 @@ const CONFIG = {
     }
   },
   spread: {
+    sheetId: import.meta.env.VITE_SPREAD_SHEET_ID,
+    sheetName: import.meta.env.VITE_SPREAD_SHEET_NAME || 'Form Responses 1',
     sheetUrl: import.meta.env.VITE_SPREAD_FORM_URL,
     fallbackEmail: import.meta.env.VITE_SPREAD_FALLBACK_EMAIL,
     fields: {
@@ -34,21 +40,51 @@ const CONFIG = {
   }
 };
 
-// Mock data for development (remove in production)
+// Optional mock data for fallbacks (used only if explicitly enabled)
 const MOCK_DATA = {
-  volunteer: [
-    ['2024-01-15T10:30:00', 'John Doe', 'john@example.com', '+1234567890', 'Teaching, Mentoring', 'Pending', ''],
-    ['2024-01-14T14:20:00', 'Jane Smith', 'jane@example.com', '+9876543210', 'Graphic Design, Social Media', 'Contacted', 'Follow up scheduled'],
-    ['2024-01-13T09:15:00', 'Robert Johnson', 'robert@example.com', '+1122334455', 'Fundraising, Event Planning', 'Pending', 'Needs interview']
-  ],
-  partner: [
-    ['2024-01-15T11:45:00', 'Tech Solutions Inc', 'Sarah Wilson', 'sarah@techsolutions.com', 'We want to sponsor educational programs', 'Pending', ''],
-    ['2024-01-14T16:30:00', 'Community Builders NGO', 'Michael Brown', 'michael@community.org', 'Partnership for youth empowerment projects', 'Contacted', 'Meeting scheduled']
-  ],
-  spread: [
-    ['2024-01-15T13:20:00', 'Emily Davis', 'emily@example.com', 'Twitter, Facebook, Instagram', 'Pending', ''],
-    ['2024-01-14T10:10:00', 'David Miller', 'david@example.com', 'LinkedIn, Email', 'Contacted', 'Active promoter']
-  ]
+  volunteer: [],
+  partner: [],
+  spread: []
+};
+
+const USE_MOCK = import.meta.env.VITE_USE_MOCK_FORMS === 'true';
+
+const buildCsvUrl = (sheetId, sheetName) => {
+  const base = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq`;
+  const params = new URLSearchParams({ 'tqx': 'out:csv', 'sheet': sheetName });
+  return `${base}?${params.toString()}`;
+};
+
+const parseCsv = (csvText) => {
+  const lines = csvText.replace(/\r\n/g, '\n').split('\n');
+  return lines
+    .filter(Boolean)
+    .map((line) => {
+      const cells = [];
+      let value = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < line.length; i += 1) {
+        const char = line[i];
+        const nextChar = line[i + 1];
+
+        if (char === '"') {
+          if (inQuotes && nextChar === '"') {
+            value += '"';
+            i += 1; // skip escaped quote
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (char === ',' && !inQuotes) {
+          cells.push(value);
+          value = '';
+        } else {
+          value += char;
+        }
+      }
+      cells.push(value);
+      return cells;
+    });
 };
 
 // Fetch form responses
@@ -59,39 +95,45 @@ export const fetchFormResponses = async (formType) => {
     throw new Error(`Invalid form type: ${formType}`);
   }
 
-  // For development, return mock data
-  if (import.meta.env.VITE_ENV === 'dev') {
-    console.log(`Using mock data for ${formType} form`);
-    await new Promise(resolve => setTimeout(resolve, 500)); // Simulate API delay
+  // If mock mode explicitly enabled
+  if (USE_MOCK) {
+    console.log(`Using mock data for ${formType} form (VITE_USE_MOCK_FORMS=true)`);
     return MOCK_DATA[formType] || [];
   }
 
   try {
-    // Note: Google Forms doesn't have a direct API to fetch submissions
-    // You need to use Google Sheets API or Google Apps Script
-    // This is a placeholder for your actual implementation
-    
-    const response = await fetch(`/api/forms/${formType}/responses`, {
-      headers: {
-        'Authorization': `Bearer ${localStorage.getItem('admin_token')}`
+    // Try serverless proxy first only in production (dev server rewrites return HTML)
+    if (import.meta.env.PROD) {
+      const apiResp = await fetch(`/api/forms/${formType}/responses`);
+      if (apiResp.ok) {
+        const contentType = apiResp.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const json = await apiResp.json();
+          if (Array.isArray(json.responses)) return json.responses;
+        }
       }
-    });
-    
+    }
+
+    // Fetch published CSV from the linked Google Sheet (must be published to the web or accessible)
+    if (!config.sheetId) {
+      throw new Error(`Missing sheetId for form type: ${formType}. Set VITE_${formType.toUpperCase()}_SHEET_ID`);
+    }
+
+    const csvUrl = buildCsvUrl(config.sheetId, config.sheetName || 'Form Responses 1');
+    const response = await fetch(csvUrl);
     if (!response.ok) {
       throw new Error(`Failed to fetch responses: ${response.status}`);
     }
-    
-    const data = await response.json();
-    return data.responses || [];
+
+    const csvText = await response.text();
+    const parsed = parseCsv(csvText);
+    // Drop header row if present
+    const [, ...rows] = parsed;
+    return rows;
   } catch (error) {
     console.error('Error fetching form responses:', error);
-    
-    // Fallback to mock data if API fails
-    if (import.meta.env.VITE_ENV === 'dev') {
-      return MOCK_DATA[formType] || [];
-    }
-    
-    throw error;
+    if (USE_MOCK) return MOCK_DATA[formType] || [];
+    throw new Error('Failed to fetch live form data. Ensure the sheet is published and sheet ID is set.');
   }
 };
 

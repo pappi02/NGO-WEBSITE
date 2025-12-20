@@ -120,44 +120,13 @@ const AdminPage = () => {
 
   const currentTab = tabs.find(tab => tab.key === activeTab);
 
-  // Google Forms Stats State
-  const [formsStats, setFormsStats] = useState({
-    totalResponses: 0,
-    volunteer: 0,
-    partner: 0,
-    spread: 0,
-    newToday: 0,
-    pendingReview: 0
-  });
 
-  // Fetch forms statistics (you can integrate this with your API)
-  const fetchFormsStats = async () => {
-    try {
-      // This is a mock function - replace with actual API call
-      const mockStats = {
-        totalResponses: 156,
-        volunteer: 87,
-        partner: 42,
-        spread: 27,
-        newToday: 8,
-        pendingReview: 23
-      };
-      setFormsStats(mockStats);
-    } catch (error) {
-      console.error('Failed to fetch forms stats:', error);
-    }
-  };
 
   useEffect(() => {
     // Check if password needs changing when user is authenticated
     if (isAuthenticated && currentUser?.needsPasswordChange) {
       setPasswordExpired(true);
       setShowPasswordChange(true);
-    }
-
-    // Fetch forms stats when authenticated
-    if (isAuthenticated && activeTab === 'overview') {
-      fetchFormsStats();
     }
   }, [isAuthenticated, currentUser, activeTab]);
 
@@ -334,81 +303,6 @@ const AdminPage = () => {
           </div>
         </div>
 
-        {/* Forms Statistics */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-white rounded-xl p-6 shadow border-l-4 border-blue-500">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-500">Total Form Responses</p>
-                <p className="text-2xl font-bold">{formsStats.totalResponses}</p>
-                <div className="flex gap-4 mt-2 text-sm">
-                  <span className="text-green-600">↑ 12% this week</span>
-                </div>
-              </div>
-              <span className="text-3xl text-blue-500">📋</span>
-            </div>
-          </div>
-          
-          <div className="bg-white rounded-xl p-6 shadow border-l-4 border-green-500">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-500">New Today</p>
-                <p className="text-2xl font-bold">{formsStats.newToday}</p>
-                <div className="flex gap-4 mt-2 text-sm">
-                  <span className="text-blue-600">Need review</span>
-                </div>
-              </div>
-              <span className="text-3xl text-green-500">🆕</span>
-            </div>
-          </div>
-          
-          <div className="bg-white rounded-xl p-6 shadow border-l-4 border-yellow-500">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-gray-500">Pending Review</p>
-                <p className="text-2xl font-bold">{formsStats.pendingReview}</p>
-                <div className="flex gap-4 mt-2 text-sm">
-                  <span className="text-red-600">Action required</span>
-                </div>
-              </div>
-              <span className="text-3xl text-yellow-500">⏳</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Form Types Breakdown */}
-        <div className="bg-white rounded-xl p-6 shadow">
-          <h3 className="text-lg font-bold text-gray-800 mb-4">Form Responses Breakdown</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-blue-50 rounded-lg p-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-medium text-blue-800">Volunteer Applications</span>
-                <span className="text-2xl">🙋‍♂️</span>
-              </div>
-              <p className="text-2xl font-bold text-blue-600">{formsStats.volunteer}</p>
-              <p className="text-sm text-blue-500">Join Our Community</p>
-            </div>
-            
-            <div className="bg-green-50 rounded-lg p-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-medium text-green-800">Partnership Requests</span>
-                <span className="text-2xl">🤝</span>
-              </div>
-              <p className="text-2xl font-bold text-green-600">{formsStats.partner}</p>
-              <p className="text-sm text-green-500">Partner With Us</p>
-            </div>
-            
-            <div className="bg-purple-50 rounded-lg p-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="font-medium text-purple-800">Spread The Word</span>
-                <span className="text-2xl">📢</span>
-              </div>
-              <p className="text-2xl font-bold text-purple-600">{formsStats.spread}</p>
-              <p className="text-sm text-purple-500">Community Supporters</p>
-            </div>
-          </div>
-        </div>
-
         {/* Quick Actions */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-white rounded-xl p-6 shadow">
@@ -572,16 +466,6 @@ const AdminPage = () => {
           </div>
         </div>
         
-        <div className="bg-white p-4 rounded-lg shadow border-l-4 border-green-500">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Form Responses</p>
-              <p className="text-lg font-bold">{formsStats.totalResponses}</p>
-            </div>
-            <span className="text-2xl">📋</span>
-          </div>
-        </div>
-        
         <div className="bg-white p-4 rounded-lg shadow border-l-4 border-purple-500">
           <div className="flex items-center justify-between">
             <div>
@@ -610,11 +494,6 @@ const AdminPage = () => {
               <span className="text-2xl mb-1">{tab.icon}</span>
               <span className="font-bold text-base text-gray-800">{tab.title}</span>
               <span className="text-xs text-gray-500 text-center mt-1">{tab.description}</span>
-              {tab.key === 'forms' && formsStats.newToday > 0 && (
-                <span className="mt-1 text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
-                  {formsStats.newToday} new
-                </span>
-              )}
             </button>
           ))}
         </div>
@@ -633,7 +512,6 @@ const AdminPage = () => {
           <span>🔒</span>
         </div>
         <p className="mt-1 text-xs">All actions are logged and monitored for security purposes</p>
-        <p className="mt-1 text-xs">Form Submissions: {formsStats.totalResponses} total responses across all forms</p>
       </footer>
     </div>
   );

@@ -32,8 +32,10 @@ function App() {
   return (
     <HelmetProvider>
       <AppContent />
-      <ServiceWorker />
-      <SpeedInsights debug={false} />
+      {import.meta.env.PROD && <ServiceWorker />}
+      {import.meta.env.PROD && import.meta.env.VITE_ENABLE_SPEED_INSIGHTS === 'true' && (
+        <SpeedInsights debug={false} />
+      )}
     </HelmetProvider>
   );
 }
