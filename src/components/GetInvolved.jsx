@@ -512,12 +512,10 @@ const GetInvolved = () => {
                                         required={field.required}
                                       />
                                       <div className="w-6 h-6 border-2 border-gray-300 dark:border-gray-600 rounded-md peer-checked:border-primary peer-checked:bg-primary transition-all duration-200 group-hover:border-gray-400 dark:group-hover:border-gray-500 flex items-center justify-center">
-                                        <div className="w-5 h-5 border-2 border-gray-400 dark:border-gray-500 rounded-md peer-checked:border-primary peer-checked:bg-primary transition-colors flex items-center justify-center">
                                         <svg className="w-4 h-4 text-white opacity-0 peer-checked:opacity-100 transition-opacity" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
                                         </svg>
                                       </div>
-                                    </div>
                                     </div>
                                     <span className="text-gray-700 dark:text-gray-300 text-sm">{option}</span>
                                   </label>

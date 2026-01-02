@@ -58,7 +58,8 @@ const OurTeam = () => {
                 <img className="w-full h-full object-cover object-center" src={member.image} alt={member.name} />
               </div>
               <div className="p-3 space-y-1">
-                <div className="text-center font-small mb-1">
+                <div className="text-center font-small
+                 mb-1">
                   <h3 className="text-medium font-bold text-gray-900 dark:text-white">{member.name}</h3>
                   <p className="text-medium text-primary font-3">{member.position}</p>
                 </div>

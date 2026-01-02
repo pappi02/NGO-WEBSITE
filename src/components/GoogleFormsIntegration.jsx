@@ -7,6 +7,8 @@ import {
   markSubmissionAsContacted,
   addSubmissionNote 
 } from '../utils/googleFormsApi.js';
+import { sendEmail } from '../utils/emailService.js';
+import { getDefaultMessage, getEmailSubject } from '../utils/emailTemplates.js';
 
 const GoogleFormsIntegration = () => {
   const [loading, setLoading] = useState(false);
@@ -20,13 +22,15 @@ const GoogleFormsIntegration = () => {
     partner: { count: 0, newToday: 0 },
     spread: { count: 0, newToday: 0 }
   });
-  const [selectedForm, setSelectedForm] = useState('volunteer');
-  const [stats, setStats] = useState({
-    total: 0,
-    contacted: 0,
-    pending: 0,
-    newToday: 0
+  const [selectedSubmissions, setSelectedSubmissions] = useState(new Set());
+  const [formSettings, setFormSettings] = useState({
+    volunteer: { enabled: true, autoResponse: true, notifyAdmin: true },
+    partner: { enabled: true, autoResponse: true, notifyAdmin: true },
+    spread: { enabled: true, autoResponse: true, notifyAdmin: true }
   });
+  const [selectedForm, setSelectedForm] = useState('volunteer');
+  const [stats, setStats] = useState({ total: 0, contacted: 0, pending: 0, newToday: 0 });
+  const [activeTab, setActiveTab] = useState('submissions');
 
   // Form configuration
   const FORMS_CONFIG = {
@@ -68,7 +72,7 @@ const GoogleFormsIntegration = () => {
     FORM_TYPES.forEach((type) => {
       const data = dataByForm[type] || [];
       const contacted = data.filter(row => row[5] === 'Contacted').length;
-      const pending = data.filter(row => !row[5] || row[5] === 'Pending').length;
+      const notContacted = data.filter(row => !row[5] || row[5] === 'Not Contacted').length;
       const newToday = data.filter(row => {
         const parsed = new Date(row[0]);
         if (Number.isNaN(parsed)) return false;
@@ -78,7 +82,7 @@ const GoogleFormsIntegration = () => {
       perForm[type] = { count: data.length, newToday };
       totals.total += data.length;
       totals.contacted += contacted;
-      totals.pending += pending;
+      totals.pending += notContacted;
       totals.newToday += newToday;
     });
 
@@ -89,6 +93,47 @@ const GoogleFormsIntegration = () => {
     const { stats: aggregatedStats, perForm } = computeStats(dataByForm);
     setStats(aggregatedStats);
     setPerFormStats(perForm);
+  };
+
+  // Update a submission status inline and keep stats in sync
+  const handleStatusChange = async (rowIndex, newStatus) => {
+    const prevStatus = responses[selectedForm][rowIndex][5] || 'Not Contacted';
+
+    // optimistic update
+    const updatedFormResponses = responses[selectedForm].map((row, idx) =>
+      idx === rowIndex ? [...row.slice(0, 5), newStatus, ...row.slice(6)] : row
+    );
+    const nextResponses = { ...responses, [selectedForm]: updatedFormResponses };
+    setResponses(nextResponses);
+    applyStats(nextResponses);
+
+    try {
+      if (newStatus === 'Contacted') {
+        await markSubmissionAsContacted(selectedForm, rowIndex);
+      }
+      await Swal.fire({
+        icon: 'success',
+        title: 'Status Updated',
+        text: `Submission marked as ${newStatus}`,
+        timer: 1200,
+        showConfirmButton: false
+      });
+    } catch (error) {
+      // revert on failure
+      const reverted = responses[selectedForm].map((row, idx) =>
+        idx === rowIndex ? [...row.slice(0, 5), prevStatus, ...row.slice(6)] : row
+      );
+      const restored = { ...responses, [selectedForm]: reverted };
+      setResponses(restored);
+      applyStats(restored);
+
+      Swal.fire({
+        icon: 'error',
+        title: 'Failed to update status',
+        text: error.message,
+        confirmButtonColor: '#d33'
+      });
+    }
   };
 
   // Load all form responses
@@ -199,8 +244,8 @@ const GoogleFormsIntegration = () => {
   };
 
   // Send email response
-  const handleSendEmail = (email, name) => {
-    Swal.fire({
+  const handleSendEmail = async (email, name) => {
+    const result = await Swal.fire({
       title: 'Send Email Response',
       html: `
         <div class="text-left">
@@ -242,23 +287,53 @@ Mary Nyangweso Foundation Team
         
         return { subject, message };
       }
-    }).then((result) => {
-      if (result.isConfirmed) {
-        // Simulate email sending (integrate with your email service)
-        console.log('Email would be sent:', {
-          to: email,
+    });
+
+    if (result.isConfirmed) {
+      // Show loading
+      Swal.fire({
+        title: 'Sending Email...',
+        text: 'Please wait while we send your email',
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+
+      try {
+        // Send email using the email service
+        const emailResult = await sendEmail({
+          to_email: email,
+          to_name: name,
           subject: result.value.subject,
-          body: result.value.message
+          message: result.value.message,
+          reply_to: 'marynyangwesofoundation@gmail.com'
         });
-        
-        Swal.fire({
-          icon: 'success',
-          title: 'Email Ready',
-          text: 'Email composed successfully. Integrate with your email service to send.',
-          confirmButtonColor: '#16a34a'
+
+        if (emailResult.success) {
+          await Swal.fire({
+            icon: 'success',
+            title: 'Email Sent!',
+            text: emailResult.message,
+            confirmButtonColor: '#16a34a'
+          });
+        } else {
+          await Swal.fire({
+            icon: 'info',
+            title: 'Email Client Opened',
+            text: emailResult.message,
+            confirmButtonColor: '#2563eb'
+          });
+        }
+      } catch (error) {
+        await Swal.fire({
+          icon: 'error',
+          title: 'Failed to Send',
+          text: `Error: ${error.message}. Please try again or use your email client directly.`,
+          confirmButtonColor: '#d33'
         });
       }
-    });
+    }
   };
 
   // Export to CSV
@@ -271,9 +346,349 @@ Mary Nyangweso Foundation Team
     loadAllResponses();
   }, []);
 
+  // Render Analytics Dashboard
+  const renderAnalytics = () => {
+    const formData = responses[selectedForm] || [];
+    const contacted = formData.filter(row => row[5] === 'Contacted').length;
+    const notContacted = formData.length - contacted;
+    const contactRate = formData.length > 0 ? Math.round((contacted / formData.length) * 100) : 0;
+    
+    // Calculate submission trends
+    const lastWeek = new Date();
+    lastWeek.setDate(lastWeek.getDate() - 7);
+    const weekSubmissions = formData.filter(row => new Date(row[0]) >= lastWeek).length;
+    
+    const last30Days = new Date();
+    last30Days.setDate(last30Days.getDate() - 30);
+    const monthSubmissions = formData.filter(row => new Date(row[0]) >= last30Days).length;
+    
+    // Get daily trend data
+    const dailyData = {};
+    formData.forEach(row => {
+      const date = new Date(row[0]).toISOString().split('T')[0];
+      dailyData[date] = (dailyData[date] || 0) + 1;
+    });
+    const sortedDates = Object.keys(dailyData).sort().slice(-7);
+    
+    return (
+      <div className="space-y-6">
+        <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
+          {FORMS_CONFIG[selectedForm].name} Analytics
+        </h3>
+        
+        {/* KPI Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Total Submissions</p>
+            <p className="text-3xl font-bold text-gray-900 dark:text-white">{formData.length}</p>
+            <p className="text-xs text-green-600 dark:text-green-400 mt-1">+{perFormStats[selectedForm]?.newToday || 0} today</p>
+          </div>
+          
+          <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">Contact Rate</p>
+            <p className="text-3xl font-bold text-gray-900 dark:text-white">{contactRate}%</p>
+            <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">{contacted} contacted</p>
+          </div>
+          
+          <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">This Week</p>
+            <p className="text-3xl font-bold text-gray-900 dark:text-white">{weekSubmissions}</p>
+            <p className="text-xs text-purple-600 dark:text-purple-400 mt-1">Last 7 days</p>
+          </div>
+          
+          <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-1">This Month</p>
+            <p className="text-3xl font-bold text-gray-900 dark:text-white">{monthSubmissions}</p>
+            <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">Last 30 days</p>
+          </div>
+        </div>
+        
+        {/* Status Distribution */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow">
+            <h4 className="font-semibold text-gray-900 dark:text-white mb-4">Status Distribution</h4>
+            <div className="space-y-3">
+              <div>
+                <div className="flex justify-between text-sm mb-1">
+                  <span className="text-gray-700 dark:text-gray-300">Contacted</span>
+                  <span className="font-semibold text-gray-900 dark:text-white">{contacted}</span>
+                </div>
+                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                  <div className="bg-green-500 h-2 rounded-full" style={{width: `${contactRate}%`}}></div>
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between text-sm mb-1">
+                  <span className="text-gray-700 dark:text-gray-300">Not Contacted</span>
+                  <span className="font-semibold text-gray-900 dark:text-white">{notContacted}</span>
+                </div>
+                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                  <div className="bg-red-500 h-2 rounded-full" style={{width: `${100 - contactRate}%`}}></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-white dark:bg-gray-800 rounded-xl p-6 shadow">
+            <h4 className="font-semibold text-gray-900 dark:text-white mb-4">Daily Trend (Last 7 Days)</h4>
+            <div className="space-y-2">
+              {sortedDates.map(date => (
+                <div key={date}>
+                  <div className="flex justify-between text-sm mb-1">
+                    <span className="text-gray-700 dark:text-gray-300">{new Date(date).toLocaleDateString()}</span>
+                    <span className="font-semibold text-gray-900 dark:text-white">{dailyData[date]}</span>
+                  </div>
+                  <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                    <div className="bg-primary h-2 rounded-full" style={{width: `${(dailyData[date] / Math.max(...Object.values(dailyData))) * 100}%`}}></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Render Form Settings
+  const renderFormSettings = () => {
+    return (
+      <div className="space-y-6">
+        <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Form Integration Settings</h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {Object.entries(FORMS_CONFIG).map(([formKey, formConfig]) => (
+            <div key={formKey} className={`rounded-xl p-6 shadow border-2 ${formSettings[formKey]?.enabled ? 'border-green-500 bg-green-50 dark:bg-green-900/20' : 'border-gray-300 bg-gray-50 dark:bg-gray-800'}`}>
+              <div className="flex items-center gap-3 mb-4">
+                <i className={`${formConfig.icon} text-2xl ${formConfig.color}`}></i>
+                <h4 className="font-semibold text-gray-900 dark:text-white">{formConfig.name}</h4>
+              </div>
+              
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Enable Form</label>
+                  <button
+                    onClick={() => handleFormSettingChange(formKey, 'enabled')}
+                    className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
+                      formSettings[formKey]?.enabled
+                        ? 'bg-green-500 text-white hover:bg-green-600'
+                        : 'bg-gray-300 dark:bg-gray-600 text-white hover:bg-gray-400'
+                    }`}
+                  >
+                    {formSettings[formKey]?.enabled ? '✓ Enabled' : '✗ Disabled'}
+                  </button>
+                </div>
+                
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Auto Response</label>
+                  <button
+                    onClick={() => handleFormSettingChange(formKey, 'autoResponse')}
+                    className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
+                      formSettings[formKey]?.autoResponse
+                        ? 'bg-blue-500 text-white hover:bg-blue-600'
+                        : 'bg-gray-300 dark:bg-gray-600 text-white hover:bg-gray-400'
+                    }`}
+                  >
+                    {formSettings[formKey]?.autoResponse ? '✓ On' : '✗ Off'}
+                  </button>
+                </div>
+                
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Notify Admin</label>
+                  <button
+                    onClick={() => handleFormSettingChange(formKey, 'notifyAdmin')}
+                    className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
+                      formSettings[formKey]?.notifyAdmin
+                        ? 'bg-purple-500 text-white hover:bg-purple-600'
+                        : 'bg-gray-300 dark:bg-gray-600 text-white hover:bg-gray-400'
+                    }`}
+                  >
+                    {formSettings[formKey]?.notifyAdmin ? '✓ On' : '✗ Off'}
+                  </button>
+                </div>
+              </div>
+              
+              <div className="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                <p className="text-xs text-gray-600 dark:text-gray-400">
+                  {formSettings[formKey]?.enabled ? '✓ Form is active and accepting responses' : '✗ Form is disabled'}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+        
+        <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-4">
+          <p className="text-sm text-blue-800 dark:text-blue-300">
+            <strong>ℹ️ Note:</strong> Disabling a form will prevent new responses from being collected. Auto Response sends automatic email replies to new submissions. Notify Admin enables email alerts for new submissions.
+          </p>
+        </div>
+      </div>
+    );
+  };
+
+  // Toggle submission selection
+  const toggleSubmissionSelection = (rowIndex) => {
+    const newSelected = new Set(selectedSubmissions);
+    if (newSelected.has(rowIndex)) {
+      newSelected.delete(rowIndex);
+    } else {
+      newSelected.add(rowIndex);
+    }
+    setSelectedSubmissions(newSelected);
+  };
+
+  // Select all submissions
+  const selectAllSubmissions = () => {
+    if (selectedSubmissions.size === responses[selectedForm].length) {
+      setSelectedSubmissions(new Set());
+    } else {
+      setSelectedSubmissions(new Set(responses[selectedForm].map((_, i) => i)));
+    }
+  };
+
+  // Bulk email send
+  const handleBulkEmail = async () => {
+    if (selectedSubmissions.size === 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'No Submissions Selected',
+        text: 'Please select at least one submission to send bulk emails'
+      });
+      return;
+    }
+
+    const result = await Swal.fire({
+      title: 'Send Bulk Email',
+      html: `
+        <div class="text-left">
+          <p class="mb-4"><strong>Recipients:</strong> ${selectedSubmissions.size} selected</p>
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+            <input id="bulkSubject" class="w-full px-3 py-2 border rounded-lg" 
+                   value="Update from Mary Nyangweso Foundation">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Message</label>
+            <textarea id="bulkMessage" class="w-full px-3 py-2 border rounded-lg" rows="6">
+Dear Friend,
+
+We wanted to reach out to you with an important update regarding our initiatives.
+
+Thank you for your continued support!
+
+Best regards,
+Mary Nyangweso Foundation Team
+            </textarea>
+          </div>
+        </div>
+      `,
+      showCancelButton: true,
+      confirmButtonText: 'Send to All',
+      confirmButtonColor: '#2563eb',
+      width: '600px',
+      preConfirm: () => {
+        const subject = document.getElementById('bulkSubject').value;
+        const message = document.getElementById('bulkMessage').value;
+        
+        if (!subject || !message) {
+          Swal.showValidationMessage('Please fill in both subject and message');
+          return false;
+        }
+        
+        return { subject, message };
+      }
+    });
+
+    if (result.isConfirmed) {
+      Swal.fire({
+        title: 'Sending Emails...',
+        text: `Sending to ${selectedSubmissions.size} recipients`,
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+
+      try {
+        const recipients = Array.from(selectedSubmissions).map(idx => ({
+          idx,
+          email: responses[selectedForm][idx][2] || responses[selectedForm][idx][3],
+          name: responses[selectedForm][idx][1]
+        }));
+
+        let successCount = 0;
+        let failureCount = 0;
+
+        for (const recipient of recipients) {
+          try {
+            await sendEmail({
+              to_email: recipient.email,
+              to_name: recipient.name,
+              message: result.value.message,
+              formType: selectedForm,
+              reply_to: 'marynyangwesofoundation@gmail.com'
+            });
+            successCount++;
+          } catch (error) {
+            failureCount++;
+          }
+        }
+
+        setSelectedSubmissions(new Set());
+
+        await Swal.fire({
+          icon: 'success',
+          title: 'Bulk Email Sent!',
+          html: `<p>Successfully sent: <strong>${successCount}</strong></p>
+                 <p>Failed: <strong>${failureCount}</strong></p>`,
+          confirmButtonColor: '#16a34a'
+        });
+      } catch (error) {
+        await Swal.fire({
+          icon: 'error',
+          title: 'Error sending bulk emails',
+          text: error.message,
+          confirmButtonColor: '#d33'
+        });
+      }
+    }
+  };
+
+  // Update form settings
+  const handleFormSettingChange = async (form, setting) => {
+    const newSettings = {
+      ...formSettings,
+      [form]: {
+        ...formSettings[form],
+        [setting]: !formSettings[form][setting]
+      }
+    };
+    setFormSettings(newSettings);
+    localStorage.setItem('formSettings', JSON.stringify(newSettings));
+    
+    Swal.fire({
+      icon: 'success',
+      title: 'Settings Updated',
+      text: `${form} form settings saved`,
+      timer: 1500,
+      showConfirmButton: false
+    });
+  };
+
+  // Load form settings on mount
+  useEffect(() => {
+    const savedSettings = localStorage.getItem('formSettings');
+    if (savedSettings) {
+      try {
+        setFormSettings(JSON.parse(savedSettings));
+      } catch (e) {
+        console.error('Error loading form settings:', e);
+      }
+    }
+  }, []);
+
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
@@ -284,7 +699,7 @@ Mary Nyangweso Foundation Team
             View and manage responses from all forms
           </p>
         </div>
-        
+
         <div className="flex gap-3">
           <button
             onClick={() => loadAllResponses()}
@@ -304,7 +719,6 @@ Mary Nyangweso Foundation Team
         </div>
       </div>
 
-      {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
           <div className="flex items-center">
@@ -317,7 +731,6 @@ Mary Nyangweso Foundation Team
             </div>
           </div>
         </div>
-        
         <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
           <div className="flex items-center">
             <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center mr-3">
@@ -329,19 +742,17 @@ Mary Nyangweso Foundation Team
             </div>
           </div>
         </div>
-        
         <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
           <div className="flex items-center">
             <div className="w-10 h-10 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg flex items-center justify-center mr-3">
               <i className="i-fa6-solid-clock text-yellow-600 dark:text-yellow-400"></i>
             </div>
             <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Pending</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Not Contacted</p>
               <p className="text-xl font-bold text-gray-900 dark:text-white">{stats.pending}</p>
             </div>
           </div>
         </div>
-        
         <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
           <div className="flex items-center">
             <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center mr-3">
@@ -355,209 +766,299 @@ Mary Nyangweso Foundation Team
         </div>
       </div>
 
-      {/* Form Selection Tabs */}
-      <div className="border-b border-gray-200 dark:border-gray-700">
-        <nav className="flex flex-wrap gap-2">
-          {Object.entries(FORMS_CONFIG).map(([key, config]) => (
-            <button
-              key={key}
-              onClick={() => setSelectedForm(key)}
-              className={`px-4 py-3 rounded-t-lg font-medium flex items-center gap-2 transition-colors ${
-                selectedForm === key
-                  ? 'bg-white dark:bg-gray-800 border-t border-x border-gray-200 dark:border-gray-700 text-primary'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-300'
-              }`}
-            >
-              <i className={`${config.icon} ${config.color}`}></i>
-              {config.name}
-              <span className="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs font-semibold px-2 py-1 rounded-full">
-                {perFormStats[key]?.count ?? responses[key]?.length ?? 0}
-              </span>
-              {perFormStats[key]?.newToday > 0 && (
-                <span className="bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 text-xs font-semibold px-2 py-1 rounded-full">
-                  +{perFormStats[key].newToday} new
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
+      <div className="flex flex-wrap gap-2 border-b border-gray-200 dark:border-gray-700">
+        {[
+          { key: 'submissions', label: 'Submissions', icon: 'i-fa6-solid-table-cells' },
+          { key: 'analytics', label: 'Analytics', icon: 'i-fa6-solid-chart-line' },
+          { key: 'bulkemail', label: 'Bulk Email', icon: 'i-fa6-solid-envelope' },
+          { key: 'settings', label: 'Settings', icon: 'i-fa6-solid-sliders' }
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setActiveTab(tab.key)}
+            className={`px-4 py-2 rounded-t-lg font-medium flex items-center gap-2 transition-colors ${
+              activeTab === tab.key
+                ? 'bg-white dark:bg-gray-800 border-t border-x border-gray-200 dark:border-gray-700 text-primary'
+                : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-300'
+            }`}
+          >
+            <i className={tab.icon}></i>
+            {tab.label}
+          </button>
+        ))}
       </div>
 
-      {/* Responses Table */}
-      <div className={`rounded-xl shadow overflow-hidden ${FORMS_CONFIG[selectedForm].bgColor}`}>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="bg-gray-100 dark:bg-gray-800/50">
-                {FORMS_CONFIG[selectedForm].fields.map((field, index) => (
-                  <th 
-                    key={index} 
-                    className="py-3 px-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider"
-                  >
-                    {field}
-                  </th>
-                ))}
-                <th className="py-3 px-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-              {loading ? (
-                <tr>
-                  <td colSpan={FORMS_CONFIG[selectedForm].fields.length + 1} className="py-8 text-center">
-                    <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                    <p className="mt-2 text-gray-600 dark:text-gray-400">Loading submissions...</p>
-                  </td>
-                </tr>
-              ) : responses[selectedForm]?.length === 0 ? (
-                <tr>
-                  <td colSpan={FORMS_CONFIG[selectedForm].fields.length + 1} className="py-8 text-center">
-                    <i className="i-fa6-solid-inbox text-3xl text-gray-300 dark:text-gray-600 mb-3"></i>
-                    <p className="text-gray-500 dark:text-gray-400">No submissions yet</p>
-                    <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">
-                      Form responses will appear here once submitted
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                responses[selectedForm].slice(0, 20).map((row, rowIndex) => (
-                  <tr 
-                    key={rowIndex} 
-                    className="hover:bg-white/50 dark:hover:bg-gray-800/50 transition-colors"
-                  >
-                    {row.map((cell, cellIndex) => (
-                      <td key={cellIndex} className="py-3 px-4">
-                        {cellIndex === 0 ? (
-                          <div className="text-sm text-gray-600 dark:text-gray-400">
-                            {new Date(cell).toLocaleDateString()}
-                            <br />
-                            <span className="text-xs">{new Date(cell).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
-                          </div>
-                        ) : cellIndex === 5 ? (
-                          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
-                            cell === 'Contacted' 
-                              ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                              : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400'
-                          }`}>
-                            {cell || 'Pending'}
-                          </span>
-                        ) : cellIndex === 4 && selectedForm === 'spread' ? (
-                          <div className="flex flex-wrap gap-1">
-                            {cell?.split(',').map((platform, i) => (
-                              <span key={i} className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded text-xs">
-                                {platform.trim()}
-                              </span>
-                            ))}
-                          </div>
-                        ) : cellIndex === 2 || cellIndex === 3 ? (
-                          <a 
-                            href={`mailto:${cell}`} 
-                            className="text-primary hover:underline break-all"
-                          >
-                            {cell}
-                          </a>
-                        ) : (
-                          <div className="max-w-xs truncate" title={cell}>
-                            {cell}
-                          </div>
-                        )}
-                      </td>
-                    ))}
-                    <td className="py-3 px-4">
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => handleMarkContacted(rowIndex)}
-                          className="px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-lg text-sm font-medium hover:bg-green-200 dark:hover:bg-green-800/50 transition-colors flex items-center gap-1"
-                          disabled={row[5] === 'Contacted'}
-                        >
-                          <i className="i-fa6-solid-check text-xs"></i>
-                          Contacted
-                        </button>
-                        <button
-                          onClick={() => handleAddNote(rowIndex)}
-                          className="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg text-sm font-medium hover:bg-blue-200 dark:hover:bg-blue-800/50 transition-colors flex items-center gap-1"
-                        >
-                          <i className="i-fa6-solid-note-sticky text-xs"></i>
-                          Note
-                        </button>
-                        <button
-                          onClick={() => handleSendEmail(
-                            row[2] || row[3], 
-                            row[1] || row[2] || 'Valued Supporter'
-                          )}
-                          className="px-3 py-1 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors flex items-center gap-1"
-                        >
-                          <i className="i-fa6-solid-envelope text-xs"></i>
-                          Email
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Table Footer */}
-        {responses[selectedForm]?.length > 0 && (
-          <div className="px-4 py-3 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-200 dark:border-gray-700">
-            <div className="flex justify-between items-center">
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Showing {Math.min(responses[selectedForm].length, 20)} of {responses[selectedForm].length} submissions
-              </p>
-              {responses[selectedForm].length > 20 && (
+      {activeTab === 'submissions' && (
+        <div className="space-y-6">
+          <div className="border-b border-gray-200 dark:border-gray-700">
+            <nav className="flex flex-wrap gap-2">
+              {Object.entries(FORMS_CONFIG).map(([key, config]) => (
                 <button
-                  onClick={() => loadAllResponses()}
-                  className="text-sm text-primary hover:text-primary/80 font-medium flex items-center gap-1"
+                  key={key}
+                  onClick={() => setSelectedForm(key)}
+                  className={`px-4 py-3 rounded-t-lg font-medium flex items-center gap-2 transition-colors ${
+                    selectedForm === key
+                      ? 'bg-white dark:bg-gray-800 border-t border-x border-gray-200 dark:border-gray-700 text-primary'
+                      : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-300'
+                  }`}
                 >
-                  Load more <i className="i-fa6-solid-arrow-down"></i>
+                  <i className={`${config.icon} ${config.color}`}></i>
+                  {config.name}
+                  <span className="bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-xs font-semibold px-2 py-1 rounded-full">
+                    {perFormStats[key]?.count ?? responses[key]?.length ?? 0}
+                  </span>
+                  {perFormStats[key]?.newToday > 0 && (
+                    <span className="bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 text-xs font-semibold px-2 py-1 rounded-full">
+                      +{perFormStats[key].newToday} new
+                    </span>
+                  )}
                 </button>
-              )}
-            </div>
+              ))}
+            </nav>
           </div>
-        )}
-      </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
-              <i className="i-fa6-solid-chart-bar text-blue-600 dark:text-blue-400 text-xl"></i>
+          <div className={`rounded-xl shadow overflow-hidden ${FORMS_CONFIG[selectedForm].bgColor}`}>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-gray-100 dark:bg-gray-800/50">
+                    <th className="py-3 px-4 text-left">
+                      <input 
+                        type="checkbox" 
+                        checked={selectedSubmissions.size === responses[selectedForm].length && responses[selectedForm].length > 0}
+                        onChange={selectAllSubmissions}
+                        className="w-5 h-5 text-primary rounded cursor-pointer"
+                      />
+                    </th>
+                    {FORMS_CONFIG[selectedForm].fields.map((field, index) => (
+                      <th 
+                        key={index} 
+                        className="py-3 px-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider"
+                      >
+                        {field}
+                      </th>
+                    ))}
+                    <th className="py-3 px-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                  {loading ? (
+                    <tr>
+                      <td colSpan={FORMS_CONFIG[selectedForm].fields.length + 2} className="py-8 text-center">
+                        <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                        <p className="mt-2 text-gray-600 dark:text-gray-400">Loading submissions...</p>
+                      </td>
+                    </tr>
+                  ) : responses[selectedForm]?.length === 0 ? (
+                    <tr>
+                      <td colSpan={FORMS_CONFIG[selectedForm].fields.length + 2} className="py-8 text-center">
+                        <i className="i-fa6-solid-inbox text-3xl text-gray-300 dark:text-gray-600 mb-3"></i>
+                        <p className="text-gray-500 dark:text-gray-400">No submissions yet</p>
+                        <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">
+                          Form responses will appear here once submitted
+                        </p>
+                      </td>
+                    </tr>
+                  ) : (
+                    responses[selectedForm].slice(0, 20).map((row, rowIndex) => (
+                      <tr 
+                        key={rowIndex} 
+                        className="hover:bg-white/50 dark:hover:bg-gray-800/50 transition-colors"
+                      >
+                        <td className="py-3 px-4">
+                          <input 
+                            type="checkbox" 
+                            checked={selectedSubmissions.has(rowIndex)}
+                            onChange={() => toggleSubmissionSelection(rowIndex)}
+                            className="w-5 h-5 text-primary rounded cursor-pointer"
+                          />
+                        </td>
+                        {row.map((cell, cellIndex) => (
+                          <td key={cellIndex} className="py-3 px-4">
+                            {cellIndex === 0 ? (
+                              <div className="text-sm text-gray-600 dark:text-gray-400">
+                                {new Date(cell).toLocaleDateString()}
+                                <br />
+                                <span className="text-xs">{new Date(cell).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                              </div>
+                            ) : cellIndex === 5 ? (
+                              <div className="flex items-center gap-2">
+                                <span className={`px-2 py-1 rounded-full text-xs font-semibold ${
+                                  cell === 'Contacted'
+                                    ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                                    : cell === 'In Progress'
+                                      ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'
+                                      : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400'
+                                }`}>
+                                  {cell || 'Not Contacted'}
+                                </span>
+                                <select
+                                  value={cell || 'Not Contacted'}
+                                  onChange={(e) => handleStatusChange(rowIndex, e.target.value)}
+                                  className="text-xs border border-gray-300 dark:border-gray-600 rounded-lg px-2 py-1 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-primary"
+                                >
+                                  <option value="Contacted">Contacted</option>
+                                  <option value="In Progress">In Progress</option>
+                                  <option value="Not Contacted">Not Contacted</option>
+                                </select>
+                              </div>
+                            ) : cellIndex === 4 && selectedForm === 'spread' ? (
+                              <div className="flex flex-wrap gap-1">
+                                {cell?.split(',').map((platform, i) => (
+                                  <span key={i} className="px-2 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded text-xs">
+                                    {platform.trim()}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : cellIndex === 2 || cellIndex === 3 ? (
+                              <a 
+                                href={`mailto:${cell}`} 
+                                className="text-primary hover:underline break-all"
+                              >
+                                {cell}
+                              </a>
+                            ) : (
+                              <div className="max-w-xs truncate" title={cell}>
+                                {cell}
+                              </div>
+                            )}
+                          </td>
+                        ))}
+                        <td className="py-3 px-4">
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => handleAddNote(rowIndex)}
+                              className="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg text-sm font-medium hover:bg-blue-200 dark:hover:bg-blue-800/50 transition-colors flex items-center gap-1"
+                            >
+                              <i className="i-fa6-solid-note-sticky text-xs"></i>
+                              Note
+                            </button>
+                            <button
+                              onClick={() => handleSendEmail(
+                                row[2] || row[3], 
+                                row[1] || row[2] || 'Valued Supporter'
+                              )}
+                              className="px-3 py-1 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors flex items-center gap-1"
+                            >
+                              <i className="i-fa6-solid-envelope text-xs"></i>
+                              Email
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
-            <div>
-              <h3 className="font-semibold text-gray-900 dark:text-white">Analytics</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">View submission trends</p>
+
+            {responses[selectedForm]?.length > 0 && (
+              <div className="px-4 py-3 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-200 dark:border-gray-700">
+                <div className="flex justify-between items-center">
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Showing {Math.min(responses[selectedForm].length, 20)} of {responses[selectedForm].length} submissions
+                  </p>
+                  {responses[selectedForm].length > 20 && (
+                    <button
+                      onClick={() => loadAllResponses()}
+                      className="text-sm text-primary hover:text-primary/80 font-medium flex items-center gap-1"
+                    >
+                      Load more <i className="i-fa6-solid-arrow-down"></i>
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
+                  <i className="i-fa6-solid-chart-bar text-blue-600 dark:text-blue-400 text-xl"></i>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-900 dark:text-white">Analytics</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">View submission trends</p>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
+                  <i className="i-fa6-solid-envelope-open-text text-green-600 dark:text-green-400 text-xl"></i>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-900 dark:text-white">Bulk Email</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Send emails to multiple recipients</p>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center">
+                  <i className="i-fa6-solid-sliders text-purple-600 dark:text-purple-400 text-xl"></i>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-gray-900 dark:text-white">Form Settings</h3>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Configure form integrations</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-        
-        <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
-              <i className="i-fa6-solid-envelope-open-text text-green-600 dark:text-green-400 text-xl"></i>
+      )}
+
+      {activeTab === 'analytics' && renderAnalytics()}
+
+      {activeTab === 'bulkemail' && (
+        <div className="space-y-6">
+          <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">Send Bulk Email</h3>
+
+          {selectedSubmissions.size === 0 ? (
+            <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl p-6 text-center">
+              <i className="i-fa6-solid-info text-2xl text-yellow-600 dark:text-yellow-400 mb-3"></i>
+              <p className="text-lg font-semibold text-yellow-900 dark:text-yellow-300 mb-2">No submissions selected</p>
+              <p className="text-sm text-yellow-800 dark:text-yellow-400">
+                Go to the Submissions tab and check the boxes next to the entries you want to email
+              </p>
             </div>
-            <div>
-              <h3 className="font-semibold text-gray-900 dark:text-white">Bulk Email</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Send emails to multiple recipients</p>
+          ) : (
+            <div className="space-y-4">
+              <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-xl p-4">
+                <p className="text-green-900 dark:text-green-300">
+                  <strong>✓ {selectedSubmissions.size} submission(s) selected</strong>
+                </p>
+              </div>
+
+              <button
+                onClick={handleBulkEmail}
+                className="w-full px-6 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-primary/90 transition-colors flex items-center justify-center gap-2"
+              >
+                <i className="i-fa6-solid-envelope"></i>
+                Send Email to {selectedSubmissions.size} Recipient(s)
+              </button>
+
+              <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
+                <h4 className="font-semibold text-gray-900 dark:text-white mb-3">Selected Recipients:</h4>
+                <div className="space-y-2">
+                  {Array.from(selectedSubmissions).map((idx) => (
+                    <div key={idx} className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                      <i className="i-fa6-solid-check text-green-500"></i>
+                      <span>{responses[selectedForm][idx][1]}</span>
+                      <span className="text-gray-500">({responses[selectedForm][idx][2] || responses[selectedForm][idx][3]})</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
-          </div>
+          )}
         </div>
-        
-        <div className="bg-white dark:bg-gray-800 rounded-xl p-4 shadow">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-purple-100 dark:bg-purple-900/30 rounded-lg flex items-center justify-center">
-              <i className="i-fa6-solid-sliders text-purple-600 dark:text-purple-400 text-xl"></i>
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-900 dark:text-white">Form Settings</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400">Configure form integrations</p>
-            </div>
-          </div>
-        </div>
-      </div>
+      )}
+
+      {activeTab === 'settings' && renderFormSettings()}
     </div>
   );
 };

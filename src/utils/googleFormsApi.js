@@ -40,6 +40,10 @@ const CONFIG = {
   }
 };
 
+const debugLog = (...args) => {
+  if (import.meta.env.DEV) console.log(...args);
+};
+
 // Optional mock data for fallbacks (used only if explicitly enabled)
 const MOCK_DATA = {
   volunteer: [],
@@ -48,6 +52,9 @@ const MOCK_DATA = {
 };
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK_FORMS === 'true';
+
+// Track which warnings have been shown to avoid duplicate console logs
+const shownWarnings = new Set();
 
 const buildCsvUrl = (sheetId, sheetName) => {
   const base = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq`;
@@ -97,7 +104,7 @@ export const fetchFormResponses = async (formType) => {
 
   // If mock mode explicitly enabled
   if (USE_MOCK) {
-    console.log(`Using mock data for ${formType} form (VITE_USE_MOCK_FORMS=true)`);
+    debugLog(`Using mock data for ${formType} form (VITE_USE_MOCK_FORMS=true)`);
     return MOCK_DATA[formType] || [];
   }
 
@@ -114,15 +121,25 @@ export const fetchFormResponses = async (formType) => {
       }
     }
 
-    // Fetch published CSV from the linked Google Sheet (must be published to the web or accessible)
-    if (!config.sheetId) {
-      throw new Error(`Missing sheetId for form type: ${formType}. Set VITE_${formType.toUpperCase()}_SHEET_ID`);
+    // Check if sheetId is missing or still a placeholder
+    if (!config.sheetId || config.sheetId.startsWith('YOUR_')) {
+      const warningKey = `missing-${formType}`;
+      if (!shownWarnings.has(warningKey)) {
+        console.warn(`⚠️ Sheet ID not configured for ${formType} form. Please set VITE_${formType.toUpperCase()}_SHEET_ID in .env file.`);
+        shownWarnings.add(warningKey);
+      }
+      return []; // Return empty array silently instead of throwing error
     }
 
     const csvUrl = buildCsvUrl(config.sheetId, config.sheetName || 'Form Responses 1');
     const response = await fetch(csvUrl);
     if (!response.ok) {
-      throw new Error(`Failed to fetch responses: ${response.status}`);
+      const warningKey = `fetch-error-${formType}`;
+      if (!shownWarnings.has(warningKey)) {
+        console.warn(`⚠️ Failed to fetch ${formType} form responses (${response.status}). Sheet may not be published to the web.`);
+        shownWarnings.add(warningKey);
+      }
+      return []; // Return empty array instead of throwing
     }
 
     const csvText = await response.text();
@@ -131,9 +148,12 @@ export const fetchFormResponses = async (formType) => {
     const [, ...rows] = parsed;
     return rows;
   } catch (error) {
-    console.error('Error fetching form responses:', error);
-    if (USE_MOCK) return MOCK_DATA[formType] || [];
-    throw new Error('Failed to fetch live form data. Ensure the sheet is published and sheet ID is set.');
+    const warningKey = `error-${formType}`;
+    if (!shownWarnings.has(warningKey)) {
+      console.warn(`⚠️ Could not load ${formType} form responses:`, error.message);
+      shownWarnings.add(warningKey);
+    }
+    return []; // Return empty array instead of throwing
   }
 };
 
@@ -180,7 +200,7 @@ export const exportToCSV = (data, filename = 'form_submissions.csv') => {
 export const markSubmissionAsContacted = async (formType, rowIndex) => {
   try {
     // In a real implementation, this would update your database
-    console.log(`Marking ${formType} submission ${rowIndex} as contacted`);
+    debugLog(`Marking ${formType} submission ${rowIndex} as contacted`);
     
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 300));
@@ -195,7 +215,7 @@ export const markSubmissionAsContacted = async (formType, rowIndex) => {
 // Add note to submission
 export const addSubmissionNote = async (formType, rowIndex, note) => {
   try {
-    console.log(`Adding note to ${formType} submission ${rowIndex}:`, note);
+    debugLog(`Adding note to ${formType} submission ${rowIndex}:`, note);
     
     // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 300));

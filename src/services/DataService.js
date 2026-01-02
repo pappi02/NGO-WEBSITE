@@ -13,6 +13,15 @@ class DataService {
   // Load blog data from JSON
   async loadBlogs() {
     try {
+      // First check localStorage for admin updates
+      const storedBlogs = localStorage.getItem('admin_blogs');
+      if (storedBlogs) {
+        const blogs = JSON.parse(storedBlogs);
+        this.data.blogs = blogs;
+        return blogs;
+      }
+
+      // Fallback to JSON file
       const response = await fetch('/data/blogs.json');
       const blogs = await response.json();
       this.data.blogs = blogs;
@@ -26,6 +35,15 @@ class DataService {
   // Load events data from JSON
   async loadEvents() {
     try {
+      // First check localStorage for admin updates
+      const storedEvents = localStorage.getItem('admin_events');
+      if (storedEvents) {
+        const events = JSON.parse(storedEvents);
+        this.data.events = events;
+        return events;
+      }
+
+      // Fallback to JSON file
       const response = await fetch('/data/events.json');
       const events = await response.json();
       this.data.events = events;
@@ -39,6 +57,15 @@ class DataService {
   // Load projects data from JSON
   async loadProjects() {
     try {
+      // First check localStorage for admin updates
+      const storedProjects = localStorage.getItem('admin_projects');
+      if (storedProjects) {
+        const projects = JSON.parse(storedProjects);
+        this.data.projects = projects;
+        return projects;
+      }
+
+      // Fallback to JSON file
       const response = await fetch('/data/projects.json');
       const projects = await response.json();
       this.data.projects = projects;
@@ -52,6 +79,15 @@ class DataService {
   // Load staff data from JSON
   async loadStaff() {
     try {
+      // First check localStorage for admin updates
+      const storedStaff = localStorage.getItem('admin_staff');
+      if (storedStaff) {
+        const staff = JSON.parse(storedStaff);
+        this.data.staff = staff;
+        return staff;
+      }
+
+      // Fallback to JSON file
       const response = await fetch('/data/staff.json');
       const staff = await response.json();
       this.data.staff = staff;
@@ -216,6 +252,15 @@ class DataService {
   // Load news data from JSON
   async loadNews() {
     try {
+      // First check localStorage for admin updates
+      const storedNews = localStorage.getItem('admin_news');
+      if (storedNews) {
+        const news = JSON.parse(storedNews);
+        this.data.news = news;
+        return news;
+      }
+
+      // Fallback to JSON file
       const response = await fetch('/data/news.json');
       const news = await response.json();
       this.data.news = news;

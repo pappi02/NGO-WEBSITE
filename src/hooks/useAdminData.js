@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import DataService from '../services/DataService';
 
-export const useAdminData = (dataType) => {
+export const useAdminData = (dataType, onActivity) => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -13,10 +13,38 @@ export const useAdminData = (dataType) => {
 
   const dataService = new DataService();
 
+  // Helper function to save data to localStorage
+  const saveToLocalStorage = (dataType, data) => {
+    try {
+      localStorage.setItem(`admin_${dataType}`, JSON.stringify(data));
+    } catch (e) {
+      console.error('Error saving to localStorage:', e);
+    }
+  };
+
+  // Helper function to load data from localStorage
+  const loadFromLocalStorage = (dataType) => {
+    try {
+      const stored = localStorage.getItem(`admin_${dataType}`);
+      return stored ? JSON.parse(stored) : null;
+    } catch (e) {
+      console.error('Error loading from localStorage:', e);
+      return null;
+    }
+  };
+
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
+
+      // First check if data exists in localStorage
+      const storedData = loadFromLocalStorage(dataType);
+      if (storedData && storedData.length > 0) {
+        setData(storedData);
+        setLoading(false);
+        return;
+      }
 
       let result;
       switch (dataType) {
@@ -157,10 +185,14 @@ export const useAdminData = (dataType) => {
         created: new Date().toISOString()
       };
       
-      setData(prev => [itemWithId, ...prev]);
+      const updatedData = [itemWithId, ...data];
+      setData(updatedData);
+      saveToLocalStorage(dataType, updatedData);
       
-      // In real app, call API to add item
-      // await DataService.addItem(dataType, newItem);
+      // Trigger activity notification
+      if (onActivity) {
+        onActivity('added', dataType, newItem.title || newItem.name || 'item');
+      }
     } catch (err) {
       setError(err.message || 'Failed to add item');
     } finally {
@@ -172,12 +204,17 @@ export const useAdminData = (dataType) => {
     try {
       setLoading(true);
       
-      setData(prev => prev.map(item => 
+      const updatedData = data.map(item => 
         item.id === id ? { ...item, ...updates } : item
-      ));
+      );
+      setData(updatedData);
+      saveToLocalStorage(dataType, updatedData);
       
-      // In real app, call API to update item
-      // await DataService.updateItem(dataType, id, updates);
+      // Trigger activity notification
+      if (onActivity) {
+        const item = data.find(item => item.id === id);
+        onActivity('updated', dataType, item?.title || item?.name || 'item');
+      }
     } catch (err) {
       setError(err.message || 'Failed to update item');
     } finally {
@@ -189,10 +226,15 @@ export const useAdminData = (dataType) => {
     try {
       setLoading(true);
       
-      setData(prev => prev.filter(item => item.id !== id));
+      const item = data.find(item => item.id === id);
+      const updatedData = data.filter(item => item.id !== id);
+      setData(updatedData);
+      saveToLocalStorage(dataType, updatedData);
       
-      // In real app, call API to delete item
-      // await DataService.deleteItem(dataType, id);
+      // Trigger activity notification
+      if (onActivity) {
+        onActivity('deleted', dataType, item?.title || item?.name || 'item');
+      }
     } catch (err) {
       setError(err.message || 'Failed to delete item');
     } finally {

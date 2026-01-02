@@ -3,28 +3,50 @@ import { AdminDashboard } from '../components/AdminDashboard';
 import GoogleFormsIntegration from '../components/GoogleFormsIntegration';
 import { useAuth } from '../hooks/useAuth';
 import LoginModal from '../components/LoginModal';
-import PasswordChangeModal from '../components/PasswordChangeModal';
 
 const AdminPage = () => {
   const { 
     isAuthenticated, 
     currentUser, 
     login, 
-    logout,
-    updatePassword,
-    forcePasswordChange,
-    checkLoginAttempts,
-    validatePasswordStrength
+    logout
   } = useAuth();
   
   const [activeTab, setActiveTab] = useState('overview');
   const [showLogin, setShowLogin] = useState(false);
   const [loginError, setLoginError] = useState('');
-  const [showPasswordChange, setShowPasswordChange] = useState(false);
-  const [passwordExpired, setPasswordExpired] = useState(false);
-  const [loginAttemptsInfo, setLoginAttemptsInfo] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [triggerAddAdmin, setTriggerAddAdmin] = useState(false);
+  const [recentActivities, setRecentActivities] = useState([]);
+  const [showPasswordChange, setShowPasswordChange] = useState(false);
+
+  // Load activities from localStorage on mount
+  useEffect(() => {
+    const savedActivities = localStorage.getItem('adminActivities');
+    if (savedActivities) {
+      try {
+        setRecentActivities(JSON.parse(savedActivities));
+      } catch (e) {
+        console.error('Error loading activities:', e);
+      }
+    }
+  }, []);
+
+  // Function to add activity
+  const addActivity = (action, itemType, itemName) => {
+    const activity = {
+      id: Date.now(),
+      action,
+      itemType,
+      itemName,
+      timestamp: new Date(),
+      formattedTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    
+    const updatedActivities = [activity, ...recentActivities].slice(0, 10); // Keep last 10 activities
+    setRecentActivities(updatedActivities);
+    localStorage.setItem('adminActivities', JSON.stringify(updatedActivities));
+  };
 
   const tabs = [
     {
@@ -120,84 +142,28 @@ const AdminPage = () => {
 
   const currentTab = tabs.find(tab => tab.key === activeTab);
 
-
-
-  useEffect(() => {
-    // Check if password needs changing when user is authenticated
-    if (isAuthenticated && currentUser?.needsPasswordChange) {
-      setPasswordExpired(true);
-      setShowPasswordChange(true);
-    }
-  }, [isAuthenticated, currentUser, activeTab]);
-
   const handleLogin = async (username, password) => {
     setIsLoading(true);
     setLoginError('');
     
     try {
-      // Check login attempts before trying
-      const attempts = checkLoginAttempts(username);
-      if (attempts && !attempts.canAttempt) {
-        const lockoutTime = new Date(attempts.lockoutEnd).toLocaleTimeString();
-        throw new Error(`Account locked. Try again after ${lockoutTime}`);
-      }
-
       const result = await login(username, password);
       
       if (result.success) {
         setShowLogin(false);
-        
-        // Check if password needs changing
-        if (result.needsPasswordChange || result.passwordExpired) {
-          setPasswordExpired(result.passwordExpired);
-          setShowPasswordChange(true);
-        }
         return true;
       }
     } catch (error) {
       setLoginError(error.message);
-      // Update login attempts info
-      setLoginAttemptsInfo(checkLoginAttempts(username));
       return false;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handlePasswordChange = async (oldPassword, newPassword) => {
-    try {
-      if (passwordExpired) {
-        // Force password change (no old password required)
-        await forcePasswordChange(newPassword);
-      } else {
-        // Normal password change
-        await updatePassword(oldPassword, newPassword);
-      }
-      
-      // Clear password change states BEFORE closing modal
-      setPasswordExpired(false);
-      setShowPasswordChange(false);
-      return { success: true };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  };
-
   const handleLogout = () => {
     logout();
     setActiveTab('overview');
-    setPasswordExpired(false);
-    setShowPasswordChange(false);
-  };
-
-  const handleClosePasswordChange = () => {
-    // Only force logout if password is still expired (user tried to cancel without changing)
-    // If password was changed successfully, passwordExpired will already be false
-    if (passwordExpired) {
-      // Can't close if password is expired - force logout
-      logout();
-    }
-    setShowPasswordChange(false);
   };
 
   // Show login modal if not authenticated
@@ -213,22 +179,6 @@ const AdminPage = () => {
               <h1 className="text-2xl font-bold text-gray-800 mb-2">Mary Nyangweso Foundation Admin Portal</h1>
               <p className="text-gray-600">Secure Administration Dashboard</p>
             </div>
-            
-            {loginAttemptsInfo && !loginAttemptsInfo.canAttempt && (
-              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-                <p className="text-red-600 text-sm font-medium">
-                  ⚠️ Too many failed attempts. Try again at {loginAttemptsInfo.lockoutEnd?.toLocaleTimeString()}
-                </p>
-              </div>
-            )}
-            
-            {loginAttemptsInfo && loginAttemptsInfo.canAttempt && loginAttemptsInfo.remainingAttempts < 5 && (
-              <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <p className="text-yellow-700 text-sm">
-                  ⚠️ {loginAttemptsInfo.remainingAttempts} login attempts remaining
-                </p>
-              </div>
-            )}
             
             <button
               onClick={() => setShowLogin(true)}
@@ -271,18 +221,6 @@ const AdminPage = () => {
     );
   }
 
-  // Show password change modal if required
-  if (showPasswordChange) {
-    return (
-      <PasswordChangeModal
-        isExpired={passwordExpired}
-        onClose={handleClosePasswordChange}
-        onSubmit={handlePasswordChange}
-        validatePassword={validatePasswordStrength}
-      />
-    );
-  }
-
   // Render Google Forms Integration when forms tab is selected
   const renderFormsContent = () => {
     return <GoogleFormsIntegration />;
@@ -320,56 +258,52 @@ const AdminPage = () => {
                 </div>
                 <span className="text-blue-500 group-hover:translate-x-2 transition-transform">→</span>
               </button>
-              
-              <button
-                onClick={() => window.open('https://docs.google.com/forms', '_blank')}
-                className="w-full text-left p-4 bg-green-50 hover:bg-green-100 rounded-lg transition-colors flex items-center justify-between group"
-              >
-                <div>
-                  <p className="font-medium text-green-800">Open Google Forms</p>
-                  <p className="text-sm text-green-600">Direct access to form management</p>
-                </div>
-                <span className="text-green-500 group-hover:translate-x-2 transition-transform">→</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setActiveTab('admins');
-                  setTriggerAddAdmin(true);
-                }}
-                className="w-full text-left p-4 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors flex items-center justify-between group"
-              >
-                <div>
-                  <p className="font-medium text-purple-800">Create New Admin</p>
-                  <p className="text-sm text-purple-600">Add a new administrator account</p>
-                </div>
-                <span className="text-purple-500 group-hover:translate-x-2 transition-transform">→</span>
-              </button>
             </div>
           </div>
           
           <div className="bg-white rounded-xl p-6 shadow">
             <h3 className="text-lg font-bold text-gray-800 mb-4">Recent Activity</h3>
             <div className="space-y-3">
-              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                  <span className="text-blue-600">📝</span>
+              {recentActivities.length === 0 ? (
+                <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                  <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
+                    <span className="text-gray-500">📋</span>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">No recent activity</p>
+                    <p className="text-xs text-gray-500">Activity will appear here as you make changes</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm font-medium">New volunteer application received</p>
-                  <p className="text-xs text-gray-500">2 hours ago</p>
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                  <span className="text-green-600">🤝</span>
-                </div>
-                <div>
-                  <p className="text-sm font-medium">Partnership request needs review</p>
-                  <p className="text-xs text-gray-500">5 hours ago</p>
-                </div>
-              </div>
+              ) : (
+                recentActivities.map((activity) => {
+                  const getActivityIcon = () => {
+                    if (activity.action === 'added') return '✨';
+                    if (activity.action === 'updated') return '✏️';
+                    if (activity.action === 'deleted') return '🗑️';
+                    return '📝';
+                  };
+
+                  const getActivityColor = () => {
+                    if (activity.action === 'added') return { bg: 'bg-green-100', text: 'text-green-600' };
+                    if (activity.action === 'updated') return { bg: 'bg-blue-100', text: 'text-blue-600' };
+                    if (activity.action === 'deleted') return { bg: 'bg-red-100', text: 'text-red-600' };
+                    return { bg: 'bg-gray-100', text: 'text-gray-600' };
+                  };
+
+                  const colors = getActivityColor();
+                  return (
+                    <div key={activity.id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                      <div className={`w-8 h-8 ${colors.bg} rounded-full flex items-center justify-center`}>
+                        <span className={colors.text}>{getActivityIcon()}</span>
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">{activity.action.charAt(0).toUpperCase() + activity.action.slice(1)} {activity.itemType} "{activity.itemName}"</p>
+                        <p className="text-xs text-gray-500">{activity.formattedTime}</p>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>
@@ -392,6 +326,7 @@ const AdminPage = () => {
             columns={currentTab.columns}
             triggerAddModal={currentTab.key === 'admins' && triggerAddAdmin}
             onAddModalConsumed={() => setTriggerAddAdmin(false)}
+            onActivity={addActivity}
           />
         );
     }

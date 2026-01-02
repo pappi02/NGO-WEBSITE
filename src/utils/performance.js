@@ -1,5 +1,9 @@
 // Performance optimization utilities
 
+const debugLog = (...args) => {
+  if (import.meta.env.DEV) console.log(...args);
+};
+
 // Debounce function
 export const debounce = (func, wait, immediate) => {
   let timeout;
@@ -61,7 +65,7 @@ export const measurePerformance = () => {
   if ('performance' in window) {
     window.addEventListener('load', () => {
       const perfData = performance.getEntriesByType('navigation')[0];
-      console.log('Page load time:', perfData.loadEventEnd - perfData.loadEventStart, 'ms');
+      debugLog('Page load time:', perfData.loadEventEnd - perfData.loadEventStart, 'ms');
     });
   }
 };

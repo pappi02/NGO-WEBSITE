@@ -1,4 +1,5 @@
 // Google Apps Script to serve form data via API
+// Admin authentication is now handled via environment variables in the frontend
 function doGet(e) {
   return handleRequest(e);
 }
@@ -20,6 +21,7 @@ function handleRequest(e) {
         return markAsContacted(e.parameter.row, e.parameter.formType);
       case 'addNote':
         return addNote(e.parameter.row, e.parameter.note, e.parameter.formType);
+      
       default:
         return createResponse({ error: 'Invalid action' }, 400);
     }
@@ -139,6 +141,5 @@ function getNoteColumn(formType) {
 function createResponse(data, statusCode = 200) {
   return ContentService
     .createTextOutput(JSON.stringify(data))
-    .setMimeType(ContentService.MimeType.JSON)
-    .setStatusCode(statusCode);
+    .setMimeType(ContentService.MimeType.JSON);
 }

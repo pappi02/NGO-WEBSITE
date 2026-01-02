@@ -1,0 +1,294 @@
+// Google Apps Script to serve form data via API
+function doGet(e) {
+  return handleRequest(e);
+}
+
+function doPost(e) {
+  return handleRequest(e);
+}
+
+function handleRequest(e) {
+  try {
+    const action = e.parameter.action;
+    
+    switch(action) {
+      case 'getAllResponses':
+        return getAllResponses();
+      case 'getFormResponses':
+        return getFormResponses(e.parameter.formType);
+      case 'markAsContacted':
+        return markAsContacted(e.parameter.row, e.parameter.formType);
+      case 'addNote':
+        return addNote(e.parameter.row, e.parameter.note, e.parameter.formType);
+      
+      default:
+        return createResponse({ error: 'Invalid action' }, 400);
+    }
+  } catch (error) {
+    return createResponse({ error: error.toString() }, 500);
+  }
+}
+
+// Get all responses from all forms
+function getAllResponses() {
+  const volunteerData = getSheetData('Volunteer Responses');
+  const partnerData = getSheetData('Partner Responses');
+  const spreadData = getSheetData('Spread Responses');
+  
+  return createResponse({
+    volunteer: volunteerData,
+    partner: partnerData,
+    spread: spreadData,
+    stats: {
+      totalVolunteers: volunteerData.length - 1, // minus header
+      totalPartners: partnerData.length - 1,
+      totalSpread: spreadData.length - 1,
+      total: (volunteerData.length + partnerData.length + spreadData.length - 3)
+    }
+  });
+}
+
+// Get responses for specific form
+function getFormResponses(formType) {
+  let sheetName;
+  switch(formType) {
+    case 'volunteer':
+      sheetName = 'Volunteer Responses';
+      break;
+    case 'partner':
+      sheetName = 'Partner Responses';
+      break;
+    case 'spread':
+      sheetName = 'Spread Responses';
+      break;
+    default:
+      return createResponse({ error: 'Invalid form type' }, 400);
+  }
+  
+  const data = getSheetData(sheetName);
+  return createResponse({
+    responses: data,
+    count: data.length - 1,
+    formType: formType
+  });
+}
+
+// Mark a submission as contacted
+function markAsContacted(row, formType) {
+  const sheet = getSheetByName(getFormSheetName(formType));
+  if (!sheet) return createResponse({ error: 'Sheet not found' }, 404);
+  
+  const statusColumn = getStatusColumn(formType);
+  sheet.getRange(row, statusColumn).setValue('Contacted');
+  sheet.getRange(row, statusColumn + 1).setValue(new Date().toISOString());
+  
+  return createResponse({ success: true, message: 'Marked as contacted' });
+}
+
+// Add note to submission
+function addNote(row, note, formType) {
+  const sheet = getSheetByName(getFormSheetName(formType));
+  if (!sheet) return createResponse({ error: 'Sheet not found' }, 404);
+  
+  const noteColumn = getNoteColumn(formType);
+  sheet.getRange(row, noteColumn).setValue(note);
+  
+  return createResponse({ success: true, message: 'Note added' });
+}
+
+// Helper functions
+function getSheetData(sheetName) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
+  if (!sheet) return [];
+  
+  return sheet.getDataRange().getValues();
+}
+
+function getSheetByName(sheetName) {
+  return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
+}
+
+function getFormSheetName(formType) {
+  const sheets = {
+    volunteer: 'Volunteer Responses',
+    partner: 'Partner Responses',
+    spread: 'Spread Responses'
+  };
+  return sheets[formType] || '';
+}
+
+function getStatusColumn(formType) {
+  // Status column index (adjust based on your sheet structure)
+  const columns = {
+    volunteer: 6, // Column F
+    partner: 6,   // Column F
+    spread: 5     // Column E
+  };
+  return columns[formType] || 6;
+}
+
+function getNoteColumn(formType) {
+  // Note column index (adjust based on your sheet structure)
+  const columns = {
+    volunteer: 7, // Column G
+    partner: 7,   // Column G
+    spread: 6     // Column F
+  };
+  return columns[formType] || 7;
+}
+
+function createResponse(data, statusCode = 200) {
+  return ContentService
+    .createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON)
+    .setStatusCode(statusCode);
+}
+
+// ============================================
+// ADMIN CREDENTIAL MANAGEMENT FUNCTIONS
+// ============================================
+
+  if (apiKey === API_KEY) {
+    return createResponse({ valid: true });
+  }
+  return createResponse({ valid: false, error: 'Invalid API key' }, 401);
+}
+
+// Get admin by username
+function getAdminByUsername(username) {
+  if (!username) {
+    return createResponse({ error: 'Username required' }, 400);
+  }
+  
+  const sheet = initializeAdminSheet();
+  const data = sheet.getDataRange().getValues();
+  
+  // Skip header row
+  for (let i = 1; i < data.length; i++) {
+    if (data[i][0] === username) {
+      return createResponse({
+        success: true,
+        admin: {
+          username: data[i][0],
+          passwordHash: data[i][1],
+          passwordSalt: data[i][2],
+          role: data[i][3],
+          createdAt: data[i][4],
+          lastPasswordChange: data[i][5],
+          requiresPasswordChange: data[i][6],
+          isDefault: data[i][7]
+        }
+      });
+    }
+  }
+  
+  return createResponse({ success: false, error: 'Admin not found' }, 404);
+}
+
+// Get all admins (sanitized - no password data)
+function getAllAdmins() {
+  const sheet = initializeAdminSheet();
+  const data = sheet.getDataRange().getValues();
+  const admins = [];
+  
+  // Skip header row
+  for (let i = 1; i < data.length; i++) {
+    if (data[i][0]) { // If username exists
+      admins.push({
+        username: data[i][0],
+        role: data[i][3],
+        createdAt: data[i][4],
+        lastPasswordChange: data[i][5],
+        requiresPasswordChange: data[i][6],
+        isDefault: data[i][7]
+      });
+    }
+  }
+  
+  return createResponse({
+    success: true,
+    admins: admins,
+    count: admins.length
+  });
+}
+
+// Save admin (create or update)
+function saveAdminToSheet(adminDataJson) {
+  try {
+    const adminData = JSON.parse(adminDataJson);
+    
+    if (!adminData.username) {
+      return createResponse({ error: 'Username required' }, 400);
+    }
+    
+    const sheet = initializeAdminSheet();
+    const data = sheet.getDataRange().getValues();
+    let rowIndex = -1;
+    
+    // Find existing admin
+    for (let i = 1; i < data.length; i++) {
+      if (data[i][0] === adminData.username) {
+        rowIndex = i + 1; // Sheet rows are 1-indexed
+        break;
+      }
+    }
+    
+    const rowData = [
+      adminData.username,
+      adminData.passwordHash || '',
+      adminData.passwordSalt || '',
+      adminData.role || 'admin',
+      adminData.createdAt || new Date().toISOString(),
+      adminData.lastPasswordChange || null,
+      adminData.requiresPasswordChange !== undefined ? adminData.requiresPasswordChange : true,
+      adminData.isDefault !== undefined ? adminData.isDefault : false
+    ];
+    
+    if (rowIndex > 0) {
+      // Update existing
+      sheet.getRange(rowIndex, 1, 1, 8).setValues([rowData]);
+      return createResponse({ 
+        success: true, 
+        message: 'Admin updated',
+        action: 'updated'
+      });
+    } else {
+      // Add new
+      sheet.appendRow(rowData);
+      return createResponse({ 
+        success: true, 
+        message: 'Admin created',
+        action: 'created'
+      });
+    }
+  } catch (error) {
+    return createResponse({ 
+      error: 'Failed to save admin: ' + error.toString() 
+    }, 500);
+  }
+}
+
+// Delete admin
+function deleteAdmin(username) {
+  if (!username) {
+    return createResponse({ error: 'Username required' }, 400);
+  }
+  
+  const sheet = initializeAdminSheet();
+  const data = sheet.getDataRange().getValues();
+  
+  for (let i = 1; i < data.length; i++) {
+    if (data[i][0] === username) {
+      sheet.deleteRow(i + 1);
+      return createResponse({ 
+        success: true, 
+        message: 'Admin deleted' 
+      });
+    }
+  }
+  
+  return createResponse({ 
+    success: false, 
+    error: 'Admin not found' 
+  }, 404);
+}

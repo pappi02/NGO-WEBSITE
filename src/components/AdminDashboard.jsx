@@ -10,11 +10,11 @@ import { exportToCSV, exportToJSON } from '../utils/exportUtils';
 import LoadingSpinner from './LoadingSpinner';
 import DataService from '../services/DataService';
 
-export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = false, onAddModalConsumed }) => {
+export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = false, onAddModalConsumed, onActivity }) => {
   const auth = useAuth();
   const isAuthed = !!auth.isAuthenticated;
 
-  const adminDataHook = useAdminData(dataType);
+  const adminDataHook = useAdminData(dataType, onActivity);
 
   // Available tags for blogs
   const availableTags = [
@@ -54,18 +54,16 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
 
   const data = isAdmins ? auth.admins : regularData;
 
-  const handleAddItem = isAdmins ? auth.addAdmin : regularHandleAddItem;
-  const handleUpdateItem = isAdmins ? (username, data) => auth.updateAdmin(username, data) : regularHandleUpdateItem;
-  const handleDeleteItem = isAdmins ? (username) => auth.removeAdmin(username) : regularHandleDeleteItem;
+  // Admin management is now read-only - permanent admins from environment variables
+  const handleAddItem = isAdmins ? null : regularHandleAddItem;
+  const handleUpdateItem = isAdmins ? null : regularHandleUpdateItem;
+  const handleDeleteItem = isAdmins ? null : regularHandleDeleteItem;
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [showImageUpload, setShowImageUpload] = useState(false);
   const [formData, setFormData] = useState({});
   const [allData, setAllData] = useState({ blogs: [], projects: [], events: [] });
-  const [showPasswordResetModal, setShowPasswordResetModal] = useState(false);
-  const [passwordResetForm, setPasswordResetForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
-  const [passwordResetError, setPasswordResetError] = useState('');
   const [wordCount, setWordCount] = useState(0);
 
   useEffect(() => {
@@ -203,21 +201,6 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
 
   const renderForm = (item = {}) => (
     <form onSubmit={handleFormSubmit} className="flex flex-col gap-4">
-      {isAdmins && (
-        <div>
-          <label className="text-sm font-semibold text-gray-700 mb-1 block">Password:</label>
-          <input
-            type="password"
-            name="password"
-            value={formData.password || ''}
-            onChange={handleInputChange}
-            required={!editingItem}
-            placeholder={editingItem ? 'Leave blank to keep existing password' : 'Set admin password'}
-            className="p-2 text-base border border-gray-300 rounded-lg transition-colors duration-300 focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30 w-full"
-          />
-        </div>
-      )}
-
       {columns.filter(col => !(isAdmins && (col.key === 'createdAt' || col.key === 'createdBy'))).map(col => (
         <div key={col.key}>
           <label className="text-sm font-semibold text-gray-700 mb-1 block">{col.label}:</label>
@@ -366,31 +349,37 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
                 </td>
               ))}
               <td className="p-2 px-3 text-sm border-b border-gray-200 text-left">
-                <button
-                    className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600 mr-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                    onClick={() => { if (!isAuthed) { alert('Please log in again to edit.'); return; } setEditingItem(item); }}
-                    disabled={!isAuthed}
-                    title={!isAuthed ? 'Log in to edit' : undefined}
-                >
-                  Edit
-                </button>
-                <button
-                    className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                    disabled={(!isAuthed) || (isAdmins && item.isDefault)}
-                    title={!isAuthed ? 'Log in to delete' : (isAdmins && item.isDefault ? 'The initial admin cannot be deleted' : undefined)}
-                  onClick={async () => {
-                      if (!isAuthed) { alert('Please log in again to delete.'); return; }
-                      if (isAdmins && item.isDefault) return;
-                    try {
-                      await handleDeleteItem(selectKey);
-                    } catch (err) {
-                      console.error('Delete failed', err);
-                      alert(err?.message || 'Failed to delete admin');
-                    }
-                  }}
-                >
-                  Delete
-                </button>
+                {!isAdmins && (
+                  <>
+                    <button
+                        className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600 mr-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                        onClick={() => { if (!isAuthed) { alert('Please log in again to edit.'); return; } setEditingItem(item); }}
+                        disabled={!isAuthed}
+                        title={!isAuthed ? 'Log in to edit' : undefined}
+                    >
+                      Edit
+                    </button>
+                    <button
+                        className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled={!isAuthed}
+                        title={!isAuthed ? 'Log in to delete' : undefined}
+                      onClick={async () => {
+                          if (!isAuthed) { alert('Please log in again to delete.'); return; }
+                        try {
+                          await handleDeleteItem(selectKey);
+                        } catch (err) {
+                          console.error('Delete failed', err);
+                          alert(err?.message || 'Failed to delete');
+                        }
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </>
+                )}
+                {isAdmins && (
+                  <span className="text-sm text-gray-500 italic">Permanent Admin</span>
+                )}
               </td>
             </tr>
           )})}
@@ -464,101 +453,7 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
         </div>
       )}
 
-      {/* Password Reset Modal */}
-      {showPasswordResetModal && (
-        <div className="fixed inset-0 w-screen h-screen bg-gray-800/75 flex justify-center items-center z-50 backdrop-blur-sm">
-          <div className="max-w-[400px] w-[90%] bg-white rounded-xl p-6 shadow-2xl scale-95 transition-transform duration-200 z-50">
-            <div className="flex justify-between items-center mb-4 pb-2 border-b border-gray-200">
-              <h3 className="m-0 text-xl font-bold text-blue-800">Reset Password</h3>
-              <button
-                className="bg-none border-none text-2xl cursor-pointer text-gray-500 p-1 rounded hover:bg-gray-100 transition-colors duration-300"
-                onClick={() => {
-                  setShowPasswordResetModal(false);
-                  setPasswordResetForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
-                  setPasswordResetError('');
-                }}
-              >
-                ✕
-              </button>
-            </div>
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setPasswordResetError('');
-                if (passwordResetForm.newPassword !== passwordResetForm.confirmPassword) {
-                  setPasswordResetError('New password and confirmation do not match.');
-                  return;
-                }
-                const success = auth.updatePassword(passwordResetForm.oldPassword, passwordResetForm.newPassword);
-                if (!success) {
-                  setPasswordResetError('Old password is incorrect.');
-                  return;
-                }
-                setShowPasswordResetModal(false);
-                setPasswordResetForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
-                alert('Password updated successfully.');
-              }}
-              className="flex flex-col gap-4"
-            >
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-1 block">Old Password:</label>
-                <input
-                  type="password"
-                  name="oldPassword"
-                  value={passwordResetForm.oldPassword}
-                  onChange={(e) => setPasswordResetForm(prev => ({ ...prev, oldPassword: e.target.value }))}
-                  required
-                  className="p-2 text-base border border-gray-300 rounded-lg w-full focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-1 block">New Password:</label>
-                <input
-                  type="password"
-                  name="newPassword"
-                  value={passwordResetForm.newPassword}
-                  onChange={(e) => setPasswordResetForm(prev => ({ ...prev, newPassword: e.target.value }))}
-                  required
-                  className="p-2 text-base border border-gray-300 rounded-lg w-full focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-semibold text-gray-700 mb-1 block">Confirm New Password:</label>
-                <input
-                  type="password"
-                  name="confirmPassword"
-                  value={passwordResetForm.confirmPassword}
-                  onChange={(e) => setPasswordResetForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                  required
-                  className="p-2 text-base border border-gray-300 rounded-lg w-full focus:outline-none focus:border-blue-500 focus:shadow-lg focus:shadow-blue-500/30"
-                />
-              </div>
-              {passwordResetError && (
-                <div className="text-red-600 text-sm">{passwordResetError}</div>
-              )}
-              <div className="flex justify-end gap-4 mt-2">
-                <button
-                  type="submit"
-                  className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600"
-                >
-                  Update Password
-                </button>
-                <button
-                  type="button"
-                  className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300"
-                  onClick={() => {
-                    setShowPasswordResetModal(false);
-                    setPasswordResetForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
-                    setPasswordResetError('');
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+
 
       {editingItem && (
         <div className="fixed inset-0 w-screen h-screen bg-gray-800/75 flex justify-center items-center z-50 backdrop-blur-sm">
@@ -580,22 +475,14 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-2xl font-bold">{title} Management</h2>
         <div className="flex gap-2">
-          <button
-            className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
-            onClick={() => isAuthed && setShowAddModal(true)}
-            disabled={!isAuthed}
-            title={!isAuthed ? 'Log in to add items' : undefined}
-          >
-            {isAdmins ? 'Add Admin' : 'Add New'}
-          </button>
-          {dataType !== 'overview' && (
+          {!isAdmins && (
             <button
-              className="bg-green-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-green-600 ml-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              onClick={() => isAuthed && setShowPasswordResetModal(true)}
+              className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+              onClick={() => isAuthed && setShowAddModal(true)}
               disabled={!isAuthed}
-              title={!isAuthed ? 'Log in to reset passwords' : undefined}
+              title={!isAuthed ? 'Log in to add items' : undefined}
             >
-              Reset Password
+              Add New
             </button>
           )}
           <button

@@ -66,18 +66,18 @@ const Footer = () => {
                 <i className="i-fa6-solid-map-marker-alt text-secondary"></i>
                 <span>Ilungu Shopping Centre, Ebukwelo, Vihiga County, Kenya Along Stendikisa–Khumusalaba Road</span>
               </div>
-              <div className="flex items-center space-x-2 text-xs text-gray-600">
+              <a href="tel:+254722383923" className="flex items-center space-x-2 text-xs text-gray-600 hover:text-primary transition-colors duration-300">
                 <i className="i-fa6-solid-phone text-primary"></i>
                 <span>+254 722 383923</span>
-              </div>
-              <div className="flex items-center space-x-2 text-xs text-gray-600">
+              </a>
+              <a href="mailto:marynyangwesofoundation@gmail.com" className="flex items-center space-x-2 text-xs text-gray-600 hover:text-primary transition-colors duration-300">
                 <i className="i-fa6-solid-envelope text-secondary"></i>
-                <span>marynyangeso@gmail.com</span>
-              </div>
-              <div className="flex items-center space-x-2 text-xs text-gray-600">
+                <span>marynyangwesofoundation@gmail.com</span>
+              </a>
+              <a href="https://www.nyangwesofoundation.org" target="_blank" rel="noopener noreferrer" className="flex items-center space-x-2 text-xs text-gray-600 hover:text-primary transition-colors duration-300">
                 <i className="i-fa6-solid-globe text-primary"></i>
                 <span>www.nyangwesofoundation.org</span>
-              </div>
+              </a>
             </div>
           </div>
 
