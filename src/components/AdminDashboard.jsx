@@ -279,11 +279,11 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
           )}
         </div>
       ))}
-      <div className="flex gap-4 mt-2">
-        <button type="submit" className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600">
+      <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 mt-2">
+        <button type="submit" className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600 text-sm sm:text-base w-full sm:w-auto">
           {editingItem ? 'Update' : 'Add'}
         </button>
-        <button type="button" onClick={() => { setShowAddModal(false); setEditingItem(null); setFormData({}); }} className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300">
+        <button type="button" onClick={() => { setShowAddModal(false); setEditingItem(null); setFormData({}); }} className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 text-sm sm:text-base w-full sm:w-auto">
           Cancel
         </button>
       </div>
@@ -300,91 +300,96 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
   };
 
   const renderTable = () => (
-    <div className="max-h-[350px] overflow-y-auto rounded-lg border border-gray-200 shadow-sm">
-      <table className="w-full border-collapse">
-        <thead>
-          <tr>
-            <th className="p-2 px-3 text-sm border-b border-gray-200 text-left bg-gray-100 font-semibold cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={selectedItems.length === data.length && data.length > 0}
-                onChange={handleSelectAll}
-                className="cursor-pointer"
-              />
-            </th>
-            {columns.map(col => (
-              <th key={col.key} onClick={() => setSortBy(col.key)} className="p-2 px-3 text-sm border-b border-gray-200 text-left bg-gray-100 font-semibold cursor-pointer select-none">
-                {col.label}
-                {sortBy === col.key && (
-                  <span>
-                    {sortOrder === 'asc' ? ' ↑' : ' ↓'}
-                  </span>
-                )}
-              </th>
-            ))}
-            <th className="p-2 px-3 text-sm border-b border-gray-200 text-left bg-gray-100 font-semibold cursor-pointer select-none">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.map(item => {
-            const rowKey = isAdmins ? (item.id || item.username) : item.id;
-            const selectKey = rowKey;
-            return (
-            <tr key={rowKey} className="hover:bg-blue-50">
-              <td className="p-2 px-3 text-sm border-b border-gray-200 text-left">
-                <input
-                  type="checkbox"
-                  checked={selectedItems.includes(selectKey)}
-                  onChange={() => {
-                    if (isAdmins && item.isDefault) return;
-                    handleSelectItem(selectKey);
-                  }}
-                  disabled={isAdmins && item.isDefault}
-                  className="cursor-pointer"
-                />
-              </td>
-              {columns.map(col => (
-                <td key={col.key} className="p-2 px-3 text-sm border-b border-gray-200 text-left">
-                  {col.render ? col.render(item[col.key], item) : item[col.key]}
-                </td>
-              ))}
-              <td className="p-2 px-3 text-sm border-b border-gray-200 text-left">
-                {!isAdmins && (
-                  <>
-                    <button
-                        className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600 mr-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                        onClick={() => { if (!isAuthed) { alert('Please log in again to edit.'); return; } setEditingItem(item); }}
-                        disabled={!isAuthed}
-                        title={!isAuthed ? 'Log in to edit' : undefined}
-                    >
-                      Edit
-                    </button>
-                    <button
-                        className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed"
-                        disabled={!isAuthed}
-                        title={!isAuthed ? 'Log in to delete' : undefined}
-                      onClick={async () => {
-                          if (!isAuthed) { alert('Please log in again to delete.'); return; }
-                        try {
-                          await handleDeleteItem(selectKey);
-                        } catch (err) {
-                          console.error('Delete failed', err);
-                          alert(err?.message || 'Failed to delete');
-                        }
+    <div className="w-full overflow-x-auto -mx-2 sm:mx-0">
+      <div className="inline-block min-w-full align-middle">
+        <div className="max-h-[350px] overflow-y-auto rounded-lg border border-gray-200 shadow-sm">
+          <table className="w-full border-collapse min-w-[600px]">
+            <thead className="sticky top-0 z-10">
+              <tr>
+                <th className="p-2 px-3 text-xs sm:text-sm border-b border-gray-200 text-left bg-gray-100 font-semibold cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={selectedItems.length === data.length && data.length > 0}
+                    onChange={handleSelectAll}
+                    className="cursor-pointer"
+                  />
+                </th>
+                {columns.map(col => (
+                  <th key={col.key} onClick={() => setSortBy(col.key)} className="p-2 px-3 text-xs sm:text-sm border-b border-gray-200 text-left bg-gray-100 font-semibold cursor-pointer select-none whitespace-nowrap">
+                    {col.label}
+                    {sortBy === col.key && (
+                      <span>
+                        {sortOrder === 'asc' ? ' ↑' : ' ↓'}
+                      </span>
+                    )}
+                  </th>
+                ))}
+                <th className="p-2 px-3 text-xs sm:text-sm border-b border-gray-200 text-left bg-gray-100 font-semibold cursor-pointer select-none whitespace-nowrap">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map(item => {
+                const rowKey = isAdmins ? (item.id || item.username) : item.id;
+                const selectKey = rowKey;
+                return (
+                <tr key={rowKey} className="hover:bg-blue-50">
+                  <td className="p-2 px-3 text-xs sm:text-sm border-b border-gray-200 text-left">
+                    <input
+                      type="checkbox"
+                      checked={selectedItems.includes(selectKey)}
+                      onChange={() => {
+                        if (isAdmins && item.isDefault) return;
+                        handleSelectItem(selectKey);
                       }}
-                    >
-                      Delete
-                    </button>
-                  </>
-                )}
-                {isAdmins && (
-                  <span className="text-sm text-gray-500 italic">Permanent Admin</span>
-                )}
-              </td>
-            </tr>
-          )})}
-        </tbody>
-      </table>
+                      disabled={isAdmins && item.isDefault}
+                      className="cursor-pointer"
+                    />
+                  </td>
+                  {columns.map(col => (
+                    <td key={col.key} className="p-2 px-3 text-xs sm:text-sm border-b border-gray-200 text-left max-w-[200px] truncate">
+                      {col.render ? col.render(item[col.key], item) : item[col.key]}
+                    </td>
+                  ))}
+                  <td className="p-2 px-3 text-xs sm:text-sm border-b border-gray-200 text-left whitespace-nowrap">
+                    {!isAdmins && (
+                      <>
+                        <button
+                            className="bg-blue-500 text-white p-1.5 sm:p-2 px-2 sm:px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600 mr-2 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm"
+                            onClick={() => { if (!isAuthed) { alert('Please log in again to edit.'); return; } setEditingItem(item); }}
+                            disabled={!isAuthed}
+                            title={!isAuthed ? 'Log in to edit' : undefined}
+                        >
+                          Edit
+                        </button>
+                        <button
+                            className="bg-gray-200 text-gray-700 p-1.5 sm:p-2 px-2 sm:px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm"
+                            disabled={!isAuthed}
+                            title={!isAuthed ? 'Log in to delete' : undefined}
+                          onClick={async () => {
+                              if (!isAuthed) { alert('Please log in again to delete.'); return; }
+                            try {
+                              await handleDeleteItem(selectKey);
+                            } catch (err) {
+                              console.error('Delete failed', err);
+                              alert(err?.message || 'Failed to delete');
+                            }
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </>
+                    )}
+                    {isAdmins && (
+                      <span className="text-xs sm:text-sm text-gray-500 italic">Permanent Admin</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 
@@ -395,10 +400,10 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
   if (dataType === 'overview') {
     return (
       <div>
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="text-2xl font-bold">Dashboard Overview</h2>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-2 mb-3 sm:mb-4">
+          <h2 className="text-xl sm:text-2xl font-bold">Dashboard Overview</h2>
           <div className="flex gap-2">
-            <button className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2" onClick={refreshData}>
+            <button className="bg-gray-200 text-gray-700 p-2 px-3 sm:px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 text-xs sm:text-sm" onClick={refreshData}>
               Refresh
             </button>
           </div>
@@ -406,7 +411,7 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
 
         {/* Stats Grid - 3 Column Layout */}
         <div>
-          <div className="grid grid-cols-3 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
             {stats.map((stat, index) => (
               <StatsCard key={index} {...stat} />
             ))}
@@ -414,8 +419,8 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
         </div>
 
         {/* Charts Section */}
-        <div className="mb-6">
-          <div className="grid grid-cols-2 gap-4">
+        <div className="mb-4 sm:mb-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
             <BarChartComponent
               data={chartData}
               dataKey="value"
@@ -437,12 +442,12 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
   return (
     <div>
       {showAddModal && (
-        <div className="fixed inset-0 w-screen h-screen bg-gray-800/75 flex justify-center items-center z-50 backdrop-blur-sm">
-          <div className="max-w-[600px] max-h-[80vh] w-[90%] bg-white rounded-xl p-6 overflow-y-auto shadow-2xl scale-95 transition-transform duration-200 z-50">
-            <div className="flex justify-between items-center mb-4 pb-2 border-b border-gray-200">
-              <h3 className="m-0 text-xl font-bold text-blue-800">Add New {title}</h3>
+        <div className="fixed inset-0 w-screen h-screen bg-gray-800/75 flex justify-center items-center z-50 backdrop-blur-sm p-2 sm:p-4">
+          <div className="max-w-[600px] max-h-[90vh] sm:max-h-[80vh] w-full sm:w-[90%] bg-white rounded-lg sm:rounded-xl p-4 sm:p-6 overflow-y-auto shadow-2xl scale-95 transition-transform duration-200 z-50">
+            <div className="flex justify-between items-center mb-3 sm:mb-4 pb-2 border-b border-gray-200">
+              <h3 className="m-0 text-lg sm:text-xl font-bold text-blue-800">Add New {title}</h3>
               <button
-                className="bg-none border-none text-2xl cursor-pointer text-gray-500 p-1 rounded hover:bg-gray-100 transition-colors duration-300"
+                className="bg-none border-none text-xl sm:text-2xl cursor-pointer text-gray-500 p-1 rounded hover:bg-gray-100 transition-colors duration-300"
                 onClick={() => { setShowAddModal(false); setFormData({}); }}
               >
                 ✕
@@ -456,12 +461,12 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
 
 
       {editingItem && (
-        <div className="fixed inset-0 w-screen h-screen bg-gray-800/75 flex justify-center items-center z-50 backdrop-blur-sm">
-          <div className="max-w-[600px] max-h-[80vh] w-[90%] bg-white rounded-xl p-6 overflow-y-auto shadow-2xl scale-95 transition-transform duration-200 z-50">
-            <div className="flex justify-between items-center mb-4 pb-2 border-b border-gray-200">
-              <h3 className="m-0 text-xl font-bold text-blue-800">Edit {title}</h3>
+        <div className="fixed inset-0 w-screen h-screen bg-gray-800/75 flex justify-center items-center z-50 backdrop-blur-sm p-2 sm:p-4">
+          <div className="max-w-[600px] max-h-[90vh] sm:max-h-[80vh] w-full sm:w-[90%] bg-white rounded-lg sm:rounded-xl p-4 sm:p-6 overflow-y-auto shadow-2xl scale-95 transition-transform duration-200 z-50">
+            <div className="flex justify-between items-center mb-3 sm:mb-4 pb-2 border-b border-gray-200">
+              <h3 className="m-0 text-lg sm:text-xl font-bold text-blue-800">Edit {title}</h3>
               <button
-                className="bg-none border-none text-2xl cursor-pointer text-gray-500 p-1 rounded hover:bg-gray-100 transition-colors duration-300"
+                className="bg-none border-none text-xl sm:text-2xl cursor-pointer text-gray-500 p-1 rounded hover:bg-gray-100 transition-colors duration-300"
                 onClick={() => { setEditingItem(null); setFormData({}); }}
               >
                 ✕
@@ -472,12 +477,12 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
         </div>
       )}
 
-      <div className="flex justify-between items-center mb-4">
-        <h2 className="text-2xl font-bold">{title} Management</h2>
-        <div className="flex gap-2">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
+        <h2 className="text-xl sm:text-2xl font-bold">{title} Management</h2>
+        <div className="flex flex-wrap gap-2">
           {!isAdmins && (
             <button
-              className="bg-blue-500 text-white p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-blue-500 text-white p-2 px-3 sm:px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm"
               onClick={() => isAuthed && setShowAddModal(true)}
               disabled={!isAuthed}
               title={!isAuthed ? 'Log in to add items' : undefined}
@@ -486,7 +491,7 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
             </button>
           )}
           <button
-            className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="bg-gray-200 text-gray-700 p-2 px-3 sm:px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm"
             onClick={() => isAuthed && handleExport('csv')}
             disabled={!isAuthed}
             title={!isAuthed ? 'Log in to export' : undefined}
@@ -494,7 +499,7 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
             Export CSV
           </button>
           <button
-            className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="bg-gray-200 text-gray-700 p-2 px-3 sm:px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm"
             onClick={() => isAuthed && handleExport('json')}
             disabled={!isAuthed}
             title={!isAuthed ? 'Log in to export' : undefined}
@@ -502,7 +507,7 @@ export const AdminDashboard = ({ dataType, title, columns, triggerAddModal = fal
             Export JSON
           </button>
           <button
-            className="bg-gray-200 text-gray-700 p-2 px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 ml-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="bg-gray-200 text-gray-700 p-2 px-3 sm:px-4 rounded-lg font-semibold border-none cursor-pointer transition-colors duration-300 hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed text-xs sm:text-sm"
             onClick={() => isAuthed && refreshData()}
             disabled={!isAuthed}
             title={!isAuthed ? 'Log in to refresh' : undefined}
