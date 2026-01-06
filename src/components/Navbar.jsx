@@ -93,7 +93,7 @@ const Navbar = () => {
           ? 'max-h-96 opacity-100 transform translate-y-0'
           : 'max-h-0 opacity-0 transform -translate-y-2 overflow-hidden'
       }`}>
-        <div className="bg-gradient-to-br from-white via-gray-50 to-white dark:from-gray-800 dark:via-gray-700 dark:to-gray-800 shadow-xl border-t border-gray-200 dark:border-gray-600">
+        <div className="bg-white dark:bg-gray-800 shadow-xl border-t border-gray-200 dark:border-gray-600">
           <div className="px-4 pt-4 pb-6 space-y-2">
             {/* Close Button */}
             <div className="flex justify-between items-center mb-4">
