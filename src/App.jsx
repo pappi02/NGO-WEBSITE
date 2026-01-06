@@ -42,13 +42,12 @@ function App() {
 
 function AppContent() {
   const location = useLocation();
-  const isHomePage = location.pathname === '/';
 
   return (
     <div className="font-body bg-white dark:bg-gray-900">
       <SEOHelmet />
-      {!isHomePage && <Navbar />}
-      <main id="main-content" className={isHomePage ? "" : "pt-16"}>
+      <Navbar />
+      <main id="main-content" className="pt-16">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/about" element={<AboutPage />} />
