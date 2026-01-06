@@ -132,7 +132,7 @@ const Navbar = () => {
               <Link
                 to="/donate"
                 onClick={closeMobileMenu}
-                className="bg-gradient-to-r from-secondary to-secondary/90 text-white w-full flex items-center justify-center px-4 py-3 rounded-lg font-semibold hover:from-secondary/90 hover:to-secondary transition-all duration-300 transform hover:scale-[1.02] shadow-lg"
+                className="bg-gradient-to-r from-secondary to-secondary/90 text-white font-semibold flex items-center px-4 py-3 rounded-lg text-base transition-all duration-200 transform hover:scale-[1.02] hover:shadow-md"
               >
                 <Heart className="mr-2" size={18} />
                 Donate Now

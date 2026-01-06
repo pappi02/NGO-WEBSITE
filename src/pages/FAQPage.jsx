@@ -127,15 +127,15 @@ const FAQPage = () => {
           </p>
 
           {/* Search */}
-          <div className="mt-6 w-full px-4 sm:max-w-md sm:mx-auto">
-            <div className="relative">
+          <div className="mt-6 max-w-md mx-auto px-4 sm:px-0">
+            <div className="relative flex">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
               <input
                 type="text"
                 placeholder="Search FAQs..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+                className="flex-1 pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
               />
             </div>
           </div>

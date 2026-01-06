@@ -156,7 +156,7 @@ const ImpactStats = () => {
 
               {/* Icon */}
               <div className={`inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r ${stat.color} rounded-2xl mb-4 shadow-lg group-hover:scale-110 transition-all duration-300`}>
-                <stat.icon className="w-8 h-8 text-white dark:text-orange-500" />
+                <stat.icon className="w-8 h-8 text-orange-500 dark:text-white" />
               </div>
 
               {/* Number */}
