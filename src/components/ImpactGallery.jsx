@@ -279,87 +279,87 @@ const ImpactGallery = () => {
           ))}
         </div>
 
-        {/* Photo Collage */}
-        <div className="relative h-96 md:h-[500px] bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-700 rounded-2xl overflow-hidden shadow-2xl">
-          {/* Background Pattern */}
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9IiMwMDAwMDAiIGZpbGwtb3BhY2l0eT0iMC4xIj48Y2lyY2xlIGN4PSIzMCIgY3k9IjMwIiByPSIyIi8+PC9nPjwvZz48L3N2Zz4=')]"></div>
-          </div>
+        {/* Photo Collage - Modern Masonry Layout */}
+        <div className="relative bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-700 rounded-2xl overflow-hidden shadow-2xl">
+          {/* Masonry Grid */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 p-4 md:p-6 min-h-[500px] md:min-h-[600px]">
+            {filteredPhotos.slice(0, 12).map((photo, index) => {
+              // Define varied grid positions and sizes
+              const masonryConfig = [
+                { col: 'md:col-span-2', row: 'md:row-span-2', rotation: 'rotate-2' },
+                { col: 'col-span-1', row: 'md:row-span-1', rotation: '-rotate-3' },
+                { col: 'col-span-1', row: 'md:row-span-1', rotation: 'rotate-1' },
+                { col: 'col-span-1', row: 'md:row-span-2', rotation: '-rotate-2' },
+                { col: 'col-span-1', row: 'md:row-span-1', rotation: 'rotate-3' },
+                { col: 'md:col-span-2', row: 'md:row-span-1', rotation: '-rotate-1' },
+                { col: 'col-span-1', row: 'md:row-span-2', rotation: 'rotate-2' },
+                { col: 'col-span-1', row: 'md:row-span-1', rotation: '-rotate-3' },
+                { col: 'md:col-span-2', row: 'md:row-span-1', rotation: 'rotate-1' },
+                { col: 'col-span-1', row: 'md:row-span-1', rotation: '-rotate-2' },
+                { col: 'col-span-1', row: 'md:row-span-1', rotation: 'rotate-3' },
+                { col: 'col-span-1', row: 'md:row-span-1', rotation: '-rotate-1' }
+              ];
 
-          {/* Dynamic Photos */}
-          {filteredPhotos.slice(0, 6).map((photo, index) => {
-            const position = getPhotoPosition(index, filteredPhotos.length);
-            const isActive = index === currentPhotoIndex;
-            
-            return (
-              <div
-                key={photo.id}
-                className={`absolute transition-all duration-1000 ease-in-out cursor-pointer group ${
-                  isActive ? 'opacity-100 scale-100' : 'opacity-70 scale-95'
-                }`}
-                style={{
-                  ...position,
-                  transform: isActive ? 'scale(1.05)' : 'scale(1)',
-                  zIndex: isActive ? 10 : position.zIndex
-                }}
-                onClick={() => handlePhotoClick(photo)}
-              >
-                <div className="relative w-full h-full rounded-lg overflow-hidden shadow-lg group-hover:shadow-2xl transition-all duration-300">
-                  <img
-                    src={photo.src}
-                    alt={photo.alt}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                    loading="lazy"
-                  />
-                  
-                  {/* Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                  
-                  {/* Category Badge */}
-                  <div className="absolute top-2 left-2">
-                    <span className="bg-gradient-to-r from-primary to-secondary text-white px-2 py-1 rounded-full text-xs font-semibold">
-                      {photo.category}
-                    </span>
-                  </div>
+              const config = masonryConfig[index % masonryConfig.length];
 
-                  {/* Title */}
-                  <div className="absolute bottom-2 left-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <h3 className="text-white text-sm font-bold mb-1">{photo.title}</h3>
-                    <p className="text-white/90 text-xs line-clamp-2">{photo.description}</p>
-                  </div>
+              return (
+                <div
+                  key={photo.id}
+                  className={`${config.col} ${config.row} group cursor-pointer relative overflow-hidden rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 ${config.rotation} hover:rotate-0`}
+                  onClick={() => handlePhotoClick(photo)}
+                >
+                  <div className="relative w-full h-full">
+                    {/* Image */}
+                    <img
+                      src={photo.src}
+                      alt={photo.alt}
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      loading="lazy"
+                    />
 
-                  {/* Click Indicator */}
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
-                      <i className="i-fa6-solid-expand text-white text-lg"></i>
+                    {/* Dark Overlay */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+                    {/* Category Badge - Top Left */}
+                    <div className="absolute top-3 left-3">
+                      <span className="bg-gradient-to-r from-primary to-secondary text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg">
+                        {photo.category}
+                      </span>
                     </div>
+
+                    {/* Content - Bottom */}
+                    <div className="absolute inset-0 flex flex-col justify-end p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <h3 className="text-white text-sm md:text-base font-bold mb-1">{photo.title}</h3>
+                      <p className="text-white/90 text-xs md:text-sm line-clamp-2">{photo.description}</p>
+                    </div>
+
+                    {/* Expand Icon - Center */}
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <div className="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center transform group-hover:scale-110 transition-transform duration-300">
+                        <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6v12h12v-6m0-6v6m0 0l4-4m-4 4H14" />
+                        </svg>
+                      </div>
+                    </div>
+
+                    {/* Border Highlight on Hover */}
+                    <div className="absolute inset-0 border-2 border-primary opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl pointer-events-none"></div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-
-          {/* Navigation Dots */}
-          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2">
-            {filteredPhotos.slice(0, 6).map((_, index) => (
-              <button
-                key={index}
-                onClick={() => setCurrentPhotoIndex(index)}
-                className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                  index === currentPhotoIndex
-                    ? 'bg-primary scale-125'
-                    : 'bg-white/50 hover:bg-white/70'
-                }`}
-              />
-            ))}
+              );
+            })}
           </div>
 
-          {/* Auto-play Indicator */}
-          <div className="absolute top-4 right-4">
-            <div className="flex items-center gap-2 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-full">
-              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-              <span className="text-xs font-semibold text-gray-700">Live</span>
-            </div>
+          {/* View All Button */}
+          <div className="flex justify-center pb-6">
+            <button
+              onClick={() => {
+                // You could add pagination or modal view all here
+              }}
+              className="bg-gradient-to-r from-primary to-secondary text-white px-8 py-3 rounded-full font-semibold hover:shadow-lg transition-all duration-300 transform hover:scale-105"
+            >
+              View All Photos ({filteredPhotos.length})
+            </button>
           </div>
         </div>
 
@@ -396,22 +396,22 @@ const ImpactGallery = () => {
         </div>
       </div>
 
-      {/* Photo Modal */}
+      {/* Photo Modal - Enhanced Lightbox */}
       {selectedPhoto && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="relative max-w-4xl max-h-[90vh] bg-white dark:bg-gray-900 rounded-2xl overflow-hidden shadow-2xl">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fadeIn">
+          <div className="relative max-w-4xl max-h-[90vh] bg-white dark:bg-gray-900 rounded-2xl overflow-hidden shadow-2xl animate-scaleIn">
             {/* Close Button */}
             <button
               onClick={closeModal}
-              className="absolute top-4 right-4 z-10 w-12 h-12 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center text-gray-700 hover:text-primary transition-all duration-300 hover:bg-white hover:scale-110"
+              className="absolute top-4 right-4 z-10 w-12 h-12 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm rounded-full flex items-center justify-center text-gray-700 dark:text-gray-300 hover:text-primary transition-all duration-300 hover:bg-white dark:hover:bg-gray-700 hover:scale-110 shadow-lg"
             >
               <X className="w-6 h-6" />
             </button>
 
             {/* Modal Content */}
-            <div className="flex flex-col md:flex-row">
+            <div className="flex flex-col md:flex-row h-full">
               {/* Image */}
-              <div className="md:w-2/3">
+              <div className="md:w-2/3 bg-black">
                 <img
                   src={selectedPhoto.src}
                   alt={selectedPhoto.alt}
@@ -421,22 +421,25 @@ const ImpactGallery = () => {
               </div>
 
               {/* Details */}
-              <div className="md:w-1/3 p-6">
-                <div className="mb-4">
-                  <span className="bg-gradient-to-r from-primary to-secondary text-white px-3 py-1 rounded-full text-sm font-semibold">
-                    {selectedPhoto.category}
-                  </span>
+              <div className="md:w-1/3 p-6 md:p-8 flex flex-col justify-between">
+                <div>
+                  <div className="mb-4">
+                    <span className="bg-gradient-to-r from-primary to-secondary text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg">
+                      {selectedPhoto.category}
+                    </span>
+                  </div>
+                  <h3 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-4">
+                    {selectedPhoto.title}
+                  </h3>
+                  <p className="text-gray-600 dark:text-gray-300 leading-relaxed mb-6">
+                    {selectedPhoto.description}
+                  </p>
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-                  {selectedPhoto.title}
-                </h3>
-                <p className="text-gray-600 dark:text-gray-300 leading-relaxed mb-6">
-                  {selectedPhoto.description}
-                </p>
-                <div className="flex gap-4">
+
+                <div className="flex gap-3">
                   <button
                     onClick={() => navigate(`/impact/${selectedPhoto.category.toLowerCase()}`)}
-                    className="flex-1 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 hover:scale-105"
+                    className="flex-1 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 hover:scale-105 shadow-lg"
                   >
                     <ExternalLink className="w-5 h-5" />
                     Learn More
@@ -445,11 +448,10 @@ const ImpactGallery = () => {
                     onClick={() => {
                       const url = window.location.origin + `/impact/${selectedPhoto.category.toLowerCase()}`;
                       navigator.clipboard.writeText(url).then(() => {
-                        // Could add a toast notification here
                         alert('Link copied to clipboard!');
                       });
                     }}
-                    className="px-6 py-3 border-2 border-primary text-primary hover:bg-primary hover:text-white rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 hover:scale-105"
+                    className="px-6 py-3 border-2 border-primary text-primary dark:text-primary hover:bg-primary hover:text-white dark:hover:text-white rounded-xl font-semibold transition-all duration-300 flex items-center justify-center gap-2 hover:scale-105"
                   >
                     <Share2 className="w-5 h-5" />
                     Share
@@ -460,6 +462,37 @@ const ImpactGallery = () => {
           </div>
         </div>
       )}
+
+      {/* Add animations */}
+      <style>{`
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+
+        @keyframes scaleIn {
+          from {
+            opacity: 0;
+            transform: scale(0.9);
+          }
+          to {
+            opacity: 1;
+            transform: scale(1);
+          }
+        }
+
+        .animate-fadeIn {
+          animation: fadeIn 0.3s ease-in-out;
+        }
+
+        .animate-scaleIn {
+          animation: scaleIn 0.3s ease-in-out;
+        }
+      `}</style>
     </section>
   );
 };

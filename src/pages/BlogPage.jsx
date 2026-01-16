@@ -32,6 +32,19 @@ const BlogPage = () => {
     };
 
     fetchBlogs();
+
+    // Listen for data updates from admin dashboard
+    const handleDataUpdate = (event) => {
+      if (event.detail.dataType === 'blogs') {
+        fetchBlogs();
+      }
+    };
+
+    window.addEventListener('dataUpdate', handleDataUpdate);
+
+    return () => {
+      window.removeEventListener('dataUpdate', handleDataUpdate);
+    };
   }, []);
 
   if (loading) {

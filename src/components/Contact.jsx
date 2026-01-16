@@ -290,44 +290,52 @@ const Contact = () => {
               <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-4 font-heading">Contact Information</h3>
 
               <div className="space-y-3">
-                <div className="flex items-start space-x-3 p-3 bg-gradient-to-r from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/5 rounded-lg hover:from-primary/10 hover:to-primary/15 transition-all duration-200">
+                <div className="flex items-start space-x-3 p-3 bg-gradient-to-r from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/5 rounded-lg">
                   <div className="w-10 h-10 bg-gradient-to-br from-primary to-primary/80 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
                     <MapPin className="text-white text-sm" />
                   </div>
                   <div>
                     <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Address</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">P.O. BOX 189-50406, Kenya</p>
-                    <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">Ilungu Shopping Centre, Ebukwelo, Vihiga County, Kenya<br />Along Stendikisa–Khumusalaba Road</p>
+                    <a href="https://maps.google.com/?q=Ilungu+Shopping+Centre+Ebukwelo+Vihiga+County+Kenya" target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 dark:text-blue-400 leading-relaxed hover:text-blue-700 dark:hover:text-blue-300 transition-colors no-underline hover:underline cursor-pointer">
+                      <p className="mb-1">P.O. BOX 189-50406, Kenya</p>
+                      <p>Ilungu Shopping Centre, Ebukwelo, Vihiga County, Kenya<br />Along Stendikisa–Khumusalaba Road</p>
+                    </a>
                   </div>
                 </div>
 
-                <div className="flex items-start space-x-3 p-3 bg-gradient-to-r from-secondary/5 to-secondary/10 dark:from-secondary/10 dark:to-secondary/5 rounded-lg hover:from-secondary/10 hover:to-secondary/15 transition-all duration-200">
+                <div className="flex items-start space-x-3 p-3 bg-gradient-to-r from-secondary/5 to-secondary/10 dark:from-secondary/10 dark:to-secondary/5 rounded-lg">
                   <div className="w-10 h-10 bg-gradient-to-br from-secondary to-secondary/80 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
                     <Phone className="text-white text-sm" />
                   </div>
                   <div>
                     <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Phone</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-300">+254 722 383923</p>
+                    <a href="tel:+254722383923" className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors no-underline hover:underline cursor-pointer">
+                      +254 722 383923
+                    </a>
                   </div>
                 </div>
 
-                <div className="flex items-start space-x-3 p-3 bg-gradient-to-r from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/5 rounded-lg hover:from-primary/10 hover:to-primary/15 transition-all duration-200">
+                <div className="flex items-start space-x-3 p-3 bg-gradient-to-r from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/5 rounded-lg">
                   <div className="w-10 h-10 bg-gradient-to-br from-primary to-primary/80 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
                     <Mail className="text-white text-sm" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Email</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-300">marynyangwesofoundation@gmail.com</p>
+                    <a href="mailto:marynyangwesofoundation@gmail.com" className="text-sm text-blue-600 dark:text-blue-400 break-words hover:text-blue-700 dark:hover:text-blue-300 transition-colors no-underline hover:underline cursor-pointer">
+                      marynyangwesofoundation@gmail.com
+                    </a>
                   </div>
                 </div>
 
-                <div className="flex items-start space-x-3 p-3 bg-gradient-to-r from-secondary/5 to-secondary/10 dark:from-secondary/10 dark:to-secondary/5 rounded-lg hover:from-secondary/10 hover:to-secondary/15 transition-all duration-200">
+                <div className="flex items-start space-x-3 p-3 bg-gradient-to-r from-secondary/5 to-secondary/10 dark:from-secondary/10 dark:to-secondary/5 rounded-lg">
                   <div className="w-10 h-10 bg-gradient-to-br from-secondary to-secondary/80 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">
                     <Globe className="text-white text-sm" />
                   </div>
                   <div>
                     <h4 className="font-semibold text-gray-900 dark:text-white mb-1">Website</h4>
-                    <p className="text-sm text-gray-600 dark:text-gray-300">www.nyangwesofoundation.org</p>
+                    <a href="https://www.nyangwesofoundation.org" target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors no-underline hover:underline cursor-pointer">
+                      www.nyangwesofoundation.org
+                    </a>
                   </div>
                 </div>
               </div>

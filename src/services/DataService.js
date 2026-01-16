@@ -181,7 +181,7 @@ class DataService {
     ];
   }
 
-  // Add new blog (would be saved to local storage or JSON)
+  // Add new blog (saved to local storage)
   addBlog(blog) {
     const newBlog = {
       id: Date.now(),
@@ -189,6 +189,8 @@ class DataService {
       date: new Date().toISOString().split('T')[0]
     };
     this.data.blogs.unshift(newBlog);
+    localStorage.setItem('admin_blogs', JSON.stringify(this.data.blogs));
+    this.triggerDataUpdate('blogs');
     return newBlog;
   }
 
@@ -199,6 +201,8 @@ class DataService {
       ...event
     };
     this.data.events.push(newEvent);
+    localStorage.setItem('admin_events', JSON.stringify(this.data.events));
+    this.triggerDataUpdate('events');
     return newEvent;
   }
 
@@ -209,7 +213,109 @@ class DataService {
       ...staffMember
     };
     this.data.staff.push(newStaff);
+    localStorage.setItem('admin_staff', JSON.stringify(this.data.staff));
+    this.triggerDataUpdate('staff');
     return newStaff;
+  }
+
+  // Update blog
+  updateBlog(id, updates) {
+    const index = this.data.blogs.findIndex(blog => blog.id === id);
+    if (index !== -1) {
+      this.data.blogs[index] = { ...this.data.blogs[index], ...updates };
+      localStorage.setItem('admin_blogs', JSON.stringify(this.data.blogs));
+      this.triggerDataUpdate('blogs');
+      return this.data.blogs[index];
+    }
+    return null;
+  }
+
+  // Update event
+  updateEvent(id, updates) {
+    const index = this.data.events.findIndex(event => event.id === id);
+    if (index !== -1) {
+      this.data.events[index] = { ...this.data.events[index], ...updates };
+      localStorage.setItem('admin_events', JSON.stringify(this.data.events));
+      this.triggerDataUpdate('events');
+      return this.data.events[index];
+    }
+    return null;
+  }
+
+  // Update staff member
+  updateStaff(id, updates) {
+    const index = this.data.staff.findIndex(staff => staff.id === id);
+    if (index !== -1) {
+      this.data.staff[index] = { ...this.data.staff[index], ...updates };
+      localStorage.setItem('admin_staff', JSON.stringify(this.data.staff));
+      this.triggerDataUpdate('staff');
+      return this.data.staff[index];
+    }
+    return null;
+  }
+
+  // Update project
+  updateProject(id, updates) {
+    const index = this.data.projects.findIndex(project => project.id === id);
+    if (index !== -1) {
+      this.data.projects[index] = { ...this.data.projects[index], ...updates };
+      localStorage.setItem('admin_projects', JSON.stringify(this.data.projects));
+      this.triggerDataUpdate('projects');
+      return this.data.projects[index];
+    }
+    return null;
+  }
+
+  // Update news
+  updateNews(id, updates) {
+    const index = this.data.news.findIndex(news => news.id === id);
+    if (index !== -1) {
+      this.data.news[index] = { ...this.data.news[index], ...updates };
+      localStorage.setItem('admin_news', JSON.stringify(this.data.news));
+      this.triggerDataUpdate('news');
+      return this.data.news[index];
+    }
+    return null;
+  }
+
+  // Delete blog
+  deleteBlog(id) {
+    this.data.blogs = this.data.blogs.filter(blog => blog.id !== id);
+    localStorage.setItem('admin_blogs', JSON.stringify(this.data.blogs));
+    this.triggerDataUpdate('blogs');
+  }
+
+  // Delete event
+  deleteEvent(id) {
+    this.data.events = this.data.events.filter(event => event.id !== id);
+    localStorage.setItem('admin_events', JSON.stringify(this.data.events));
+    this.triggerDataUpdate('events');
+  }
+
+  // Delete staff member
+  deleteStaff(id) {
+    this.data.staff = this.data.staff.filter(staff => staff.id !== id);
+    localStorage.setItem('admin_staff', JSON.stringify(this.data.staff));
+    this.triggerDataUpdate('staff');
+  }
+
+  // Delete project
+  deleteProject(id) {
+    this.data.projects = this.data.projects.filter(project => project.id !== id);
+    localStorage.setItem('admin_projects', JSON.stringify(this.data.projects));
+    this.triggerDataUpdate('projects');
+  }
+
+  // Delete news
+  deleteNews(id) {
+    this.data.news = this.data.news.filter(news => news.id !== id);
+    localStorage.setItem('admin_news', JSON.stringify(this.data.news));
+    this.triggerDataUpdate('news');
+  }
+
+  // Trigger data update event for components to listen to
+  triggerDataUpdate(dataType) {
+    window.dispatchEvent(new CustomEvent('dataUpdate', { detail: { dataType } }));
   }
 
   // Get all data
@@ -283,10 +389,25 @@ class DataService {
   addNews(newsItem) {
     const newNews = {
       id: Date.now(),
-      ...newsItem
+      ...newsItem,
+      date: new Date().toISOString().split('T')[0]
     };
     this.data.news.push(newNews);
+    localStorage.setItem('admin_news', JSON.stringify(this.data.news));
+    this.triggerDataUpdate('news');
     return newNews;
+  }
+
+  // Add new project
+  addProject(project) {
+    const newProject = {
+      id: Date.now(),
+      ...project
+    };
+    this.data.projects.push(newProject);
+    localStorage.setItem('admin_projects', JSON.stringify(this.data.projects));
+    this.triggerDataUpdate('projects');
+    return newProject;
   }
 
   // Get default news data

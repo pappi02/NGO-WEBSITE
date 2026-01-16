@@ -29,6 +29,19 @@ const EventsPage = () => {
     };
 
     loadEvents();
+
+    // Listen for data updates from admin dashboard
+    const handleDataUpdate = (event) => {
+      if (event.detail.dataType === 'events') {
+        loadEvents();
+      }
+    };
+
+    window.addEventListener('dataUpdate', handleDataUpdate);
+
+    return () => {
+      window.removeEventListener('dataUpdate', handleDataUpdate);
+    };
   }, []);
 
   const getEventTypeColor = (type) => {
