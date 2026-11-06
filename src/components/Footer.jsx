@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Facebook, Twitter, Instagram, Linkedin, MessageCircle } from "lucide-react";
+import { SignOff } from "./SignOff";
 
 const Footer = () => {
   const [email, setEmail] = useState("");
@@ -199,6 +200,7 @@ const Footer = () => {
               </Link>
             ))}
           </nav>
+          <SignOff tone="light" />
         </div>
       </div>
     </footer>
