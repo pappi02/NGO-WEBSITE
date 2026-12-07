@@ -3,7 +3,9 @@
 [![React](https://img.shields.io/badge/React-18.0-61DAFB?style=flat-square&logo=react)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-5.0-646CFF?style=flat-square&logo=vite)](https://vitejs.dev)
 [![Node](https://img.shields.io/badge/Node-18+-339933?style=flat-square&logo=node.js)](https://nodejs.org)
-[![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/License-All_rights_reserved-lightgrey?style=flat-square)](LICENSE)
+
+**Live:** [ngo-website-hazel.vercel.app](https://ngo-website-hazel.vercel.app)
 
 > **A modern, professional, and accessible web platform for a Kenyan non-profit organization dedicated to empowering vulnerable children and women through quality education, integrated healthcare, and economic opportunities.**
 
@@ -246,7 +248,7 @@ We welcome contributions from the community! Whether you're reporting bugs, sugg
 
 ## 📄 License
 
-This project is licensed under the MIT License – see the [LICENSE](LICENSE) file for details.
+Copyright © David Baraka Nyongesa. All rights reserved. Published for viewing and portfolio purposes only; see [LICENSE](LICENSE).
 
 ---
 
